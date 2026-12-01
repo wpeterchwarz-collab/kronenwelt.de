@@ -7,7 +7,7 @@
 // = ein neuer Eintrag hier + ein <div id="tab-…" class="content">. Navigation, Unterreiter
 // und Adresszeile (#produkte/medien) bauen sich daraus von selbst.
 // ============================================================
-const ADMIN_VERSION = '1.19';
+const ADMIN_VERSION = '1.20';
 const ADMIN_NEU = 'Aufgeräumt: gemeinsame Hilfsfunktionen für Texte und Euro-Beträge. Sonst keine Änderungen.';
 
 // Shops: jede Bestellung gehört zu einem Shop (Farbe in Listen). Ein weiterer Shop = ein Eintrag hier.
