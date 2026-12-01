@@ -31,7 +31,11 @@ function ladeBestellungen(neu) {
 // Mehrere Kronen stehen in einer Zeile ("Party, Glitzer" / Personalisierung "MILA | LUNA") → einzelne Positionen
 function positionen(b) {
   const teile = (t, trenner) => String(t || '').split(trenner).map(x => x.trim());
-  const v = teile(b.variante, ', '), f = teile(b.farbe, ', '), g = teile(b.groesse, ', '), p = teile(b.personalisierung, ' | ');
+  const v = teile(b.variante, ', '), p = teile(b.personalisierung, ' | ');
+  // Farbe/Größe: Artikel ohne Farbe oder Größe (z. B. Traumfänger von Etsy) stehen als „, ,“ in der Tabelle;
+  // ganz leer = für jede Position leer
+  const leerAuffuellen = l => l.every(x => !x) ? v.map(() => '') : l;
+  const f = leerAuffuellen(teile(b.farbe, /\s*,\s*/)), g = leerAuffuellen(teile(b.groesse, /\s*,\s*/));
   if (v.length > 1 && v.length === f.length && v.length === g.length) {
     return v.map((x, i) => ({ variante: x, farbe: f[i], groesse: g[i], pers: p.length === v.length ? p[i] : '' }));
   }
@@ -195,6 +199,9 @@ function bestellKarte(b) {
   // Ablauf beim Versand: 1. Rechnung (jede Krone mit ihrer MK-Nummer) – 2. zuletzt DHL-Sendungsnummer und „Versenden“
   const rechnungZuerst = mitRechnungMoeglich(b) && !ohneRechnung[b.nr];
   const versandSichtbar = b.status === 'In Arbeit' || (b.status === 'Neu' && !!versandOffen[b.nr]);
+  // Neue Bestellung mit Kronen: „Rechnung erstellen“ führt zum Versand-Abschnitt, damit jede Krone ihre MK-Nummer bekommt
+  // (eine Rechnung von Hand unter „Rechnungen“ kennt die MK-Nummern noch nicht)
+  const rechnungMitMk = rechnungZuerst && !markt && b.status === 'Neu' && !serienAus && !b.seriennummern && mkPositionen(pos).length > 0;
   const versandBox = rechnungZuerst ? `
       <div class="versand-box">
         <div class="titel">1. Rechnung erstellen</div>
@@ -262,7 +269,7 @@ function bestellKarte(b) {
         </dl>
         <div class="aktion-zeile re-aktion">${/^R-\d{5}$/.test(b.rechnungsnr || '')
           ? `<span class="leise">Rechnung ${esc(b.rechnungsnr)}</span><button class="btn btn-outline btn-sm" onclick="rechnungZurBestellung(${nr})">Rechnung drucken / PDF</button>`
-          : b.status !== 'Storniert' && !b.rechnungsnr && !(rechnungZuerst && versandSichtbar) ? `<button class="btn btn-outline btn-sm" onclick="rechnungAusBestellung(${nr})">Rechnung erstellen</button>` : ''}</div>
+          : b.status !== 'Storniert' && !b.rechnungsnr && !(rechnungZuerst && versandSichtbar) ? `<button class="btn btn-outline btn-sm" onclick="${rechnungMitMk ? 'rechnungMitMkOeffnen' : 'rechnungAusBestellung'}(${nr})">Rechnung erstellen</button>` : ''}</div>
         <details class="best-mehr"><summary>Weitere Aktionen</summary>
           <div class="aktion-zeile"><label class="leise" for="st-${id}">Status von Hand setzen:</label>
             <select id="st-${id}" aria-label="Status ändern" onchange="statusKlick(${nr}, this.value)">
@@ -510,6 +517,16 @@ async function rechnungVorVersandKlick(nr) {
 function rechnungVorVersandKnopf(nr) {
   const onclick = 'rechnungVorVersandKlick(' + JSON.stringify(nr) + ')';
   return [...document.querySelectorAll('button[onclick^="rechnungVorVersandKlick("]')].find(x => x.getAttribute('onclick') === onclick) || null;
+}
+
+// Knopf „Rechnung erstellen“ bei einer neuen Bestellung mit Kronen: Versand-Abschnitt mit den MK-Feldern öffnen
+function rechnungMitMkOeffnen(nr) {
+  versandOffen[nr] = true; bestellOffen[nr] = true;
+  renderBestellListe();
+  const karte = [...document.querySelectorAll('.best')].find(x => x.dataset.nr === nr);
+  const box = karte && karte.querySelector('.versand-box');
+  if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showStatus('Bei jeder Krone die MK-Nummer prüfen, dann „Rechnung erstellen“.');
 }
 
 // ---------- MK-Seriennummern (GPSR): je Krone eine Nummer beim Versenden/Übergeben ----------

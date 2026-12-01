@@ -118,6 +118,13 @@ function rechnungPositionenAus(b, mk) {
     const katalog = typeof currentPrices !== 'undefined' ? ((currentPrices[p.variante] || {})[p.groesse] || 0) : 0;
     return { text, menge: 1, preis: pos.length === 1 ? b.preis : katalog };
   });
+  // Artikel ohne Katalogpreis (z. B. Traumfänger von Etsy) teilen sich den Rest des Bestellbetrags zu gleichen Teilen
+  const ohnePreis = liste.filter(x => !x.preis);
+  const rest = Math.round((b.preis - rSumme(liste)) * 100);
+  if (pos.length > 1 && ohnePreis.length && rest > 0) {
+    const je = Math.floor(rest / ohnePreis.length);
+    ohnePreis.forEach((x, j) => { x.preis = (je + (j === ohnePreis.length - 1 ? rest - je * ohnePreis.length : 0)) / 100; });
+  }
   const diff = Math.round((b.preis - rSumme(liste)) * 100) / 100;
   if (Math.abs(diff) >= 0.01) liste.push({ text: diff > 0 ? 'Versand / Aufpreis' : 'Rabatt', menge: 1, preis: diff });
   return liste;

@@ -1184,6 +1184,27 @@ test.describe('Admin: MK-Seriennummern', () => {
     expect(t.serien).toHaveLength(3);                                         // keine zweite Eintragung
   });
 
+  test('Etsy: drei Traumfänger ohne Farbe und Größe – drei Positionen, Betrag aufgeteilt, keine MK-Nummer', async ({ page }) => {
+    const t = await openAdmin(page, [], { seite: '#bestellungen', api: true, serienliste: liste() });
+    const tf = { variante: 'Small dreamcatcher / naturally beautiful', farbe: '', groesse: '', pers: '' };
+    const nr = t.post({ aktion: 'anlegen', schluessel: 'GEHEIM123', kanal: 'Etsy', status: 'In Arbeit', plattformNr: '4260082874',
+      positionen: [tf, tf, tf], preis: 36, kunde: 'Maren Muster', adresse: 'Weg 1, 47829 Krefeld' }).bestellung.nr;
+    await page.click('#tab-bestellungen button:has-text("Aktualisieren")');
+    const k = page.locator(`.best[data-nr="${nr}"]`);
+    await k.locator('summary').first().click();
+    await expect(k.locator('.was-naehen li')).toHaveCount(3);
+    await expect(k.locator('.serien')).toHaveCount(0);                        // Traumfänger: keine MK-Nummer
+    await k.getByRole('button', { name: 'Rechnungsvorschau' }).click();
+    const zeilen = page.frameLocator('#druckAnsicht iframe').locator('tbody tr');
+    await expect(zeilen).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
+      await expect(zeilen.nth(i)).toContainText('Small dreamcatcher / naturally beautiful');
+      await expect(zeilen.nth(i)).not.toContainText(/Größe|Personalisierung|,\s*,/);
+      await expect(zeilen.nth(i)).toContainText('12,00');
+    }
+    await expect(page.frameLocator('#druckAnsicht iframe').locator('.summe')).toContainText('€ 36,00');
+  });
+
   test('nur ein Traumfänger: keine MK-Felder, Versenden geht ohne MK-Nummer', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#bestellungen', api: true, serienliste: liste() });
     const nr = t.post({ aktion: 'anlegen', schluessel: 'GEHEIM123', kanal: 'Etsy', status: 'In Arbeit', plattformNr: '4243100401',
@@ -1606,11 +1627,38 @@ test.describe('Admin: Etsy', () => {
 // ============================================================
 // Rechnungen (ersetzt Papierkram) und zweiter Etsy-Shop
 // ============================================================
+// Bestellung von Hand auf „Versendet“ setzen (wie unter „Weitere Aktionen“)
+async function alsVersendetSetzen(karte) {
+  await karte.locator('.best-mehr > summary').click();
+  await karte.locator('select[id^="st-"]').selectOption('Versendet');
+  await expect(karte.page().locator('#statusText')).toContainText('Versendet ✓');
+  await karte.page().click('#bestFilterLeiste [data-filter="erledigt"]');        // steht jetzt unter „Erledigt“
+}
+
 test.describe('Admin: Rechnungen', () => {
+  test('neue Bestellung mit Kronen: „Rechnung erstellen“ öffnet den Versand mit MK-Feldern statt einer Rechnung ohne MK-Nummern', async ({ page }) => {
+    const t = await openAdmin(page, [], { seite: '#bestellungen', api: true, serienliste: [['(SN) Seriennnummer', 'Verkaufsplattform', 'Produktbezeichnung / Typ', 'Herstellungsdatum', 'Herstellername & Kontakt', 'Verweis auf Sicherheits-/Risikoakte'], ['MK-2026-309', 'Etsy', 'Krone', '', '', '']] });
+    const karte = page.locator('.best[data-nr="KW-20261001-003"]');
+    await karte.locator('summary').first().click();
+    await karte.locator('.re-aktion').getByRole('button', { name: 'Rechnung erstellen' }).click();
+    await expect(page).toHaveURL(/#bestellungen$/);                         // bleibt bei der Bestellung
+    await expect(karte.locator('.re-aktion button')).toHaveCount(0);       // nur noch der Knopf im Versand-Abschnitt
+    await expect(karte.locator('.versand-box input[id^="mk-"]')).toHaveCount(2);   // je Krone ein MK-Feld
+    await expect(karte.locator('.versand-box input[id^="mk-"]').first()).not.toHaveValue('');
+    await expect(page.locator('#statusText')).toContainText('MK-Nummer prüfen');
+    await karte.locator('.versand-box').getByRole('button', { name: 'Rechnung erstellen' }).click();
+    await expect(page.locator('#statusText')).toContainText('Rechnung R-01272 ist festgeschrieben');
+    const druck = page.frameLocator('#druckAnsicht iframe');
+    await expect(druck.locator('tbody tr').first()).toContainText(/MK-Nummer: MK-\d{4}-\d{3}/);
+    await expect(druck.locator('tbody tr').nth(1)).toContainText(/MK-Nummer: MK-\d{4}-\d{3}/);
+    expect(t.blatt('Rechnungen').length).toBe(2);                         // Kopf + eine Rechnung
+  });
+
   test('aus einer Bestellung: Entwurf mit Anschrift und Positionen, festschreiben als R-01272, drucken', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#bestellungen', api: true });
     const karte = page.locator('.best[data-nr="KW-20261001-003"]');
     await karte.locator("summary").first().click();
+    await alsVersendetSetzen(karte);                          // schon verschickt, noch ohne Rechnung → Rechnung von Hand
     await karte.getByRole('button', { name: 'Rechnung erstellen' }).click();
     await expect(page).toHaveURL(/#rechnungen$/);
     await expect(page.locator('#reEntwurf')).toContainText('Bekommt beim Festschreiben die Nummer R-01272');
@@ -1636,6 +1684,7 @@ test.describe('Admin: Rechnungen', () => {
     await page.locator('#druckAnsicht').getByRole('button', { name: 'Schließen' }).click();
     // zurück bei der Bestellung: kein zweites „Rechnung erstellen“, sondern drucken
     await page.goto('/admin.html#bestellungen');
+    await page.click('#bestFilterLeiste [data-filter="erledigt"]');
     await page.locator(".best[data-nr=\"KW-20261001-003\"] > summary").click();
     await expect(page.locator('.best[data-nr="KW-20261001-003"] .re-aktion')).toContainText('Rechnung R-01272');
     await expect(page.locator('.best[data-nr="KW-20261001-003"]').getByRole('button', { name: 'Rechnung erstellen' })).toHaveCount(0);
@@ -1675,6 +1724,7 @@ test.describe('Admin: Rechnungen', () => {
     await openAdmin(page, [], { seite: '#bestellungen', api: true });
     const karte = page.locator('.best[data-nr="KW-20261001-003"]');
     await karte.locator('summary').first().click();
+    await alsVersendetSetzen(karte);
     await karte.getByRole('button', { name: 'Rechnung erstellen' }).click();
     await expect(page.locator('#reZahlung')).toHaveValue('PayPal');
     await expect(page.locator('#reBezahltAm')).toHaveValue('2026-10-01');
