@@ -252,11 +252,22 @@
           {
             "wert": "Orange",
             "kuerzel": "ORANGE",
+            "foto": "uni-orange-neu",
+            "anzeige": {
+              "bg": "#fdeee0",
+              "sc": "#c05a10",
+              "dot": "#f07a1e",
+              "css": ""
+            }
+          },
+          {
+            "wert": "Rot",
+            "kuerzel": "ROT",
             "foto": "uni-orange",
             "anzeige": {
-              "bg": "#fdf0e0",
-              "sc": "#b06020",
-              "dot": "#d08030",
+              "bg": "#f6e4e2",
+              "sc": "#9a3a34",
+              "dot": "#b5473f",
               "css": ""
             }
           }
