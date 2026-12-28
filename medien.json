@@ -96,14 +96,6 @@
       ],
       "video": "uni-gruen-video-mw1x3w5w"
     },
-    "Orange": {
-      "bilder": [
-        "uni-orange-mw1xdqo7",
-        "uni-orange-mw1xdx7t",
-        "uni-orange-mw1xe2qf"
-      ],
-      "video": "uni-orange-video-mw1xdlhn"
-    },
     "Blau": {
       "bilder": [
         "uni-blau-mw1yp8g7",
@@ -121,6 +113,14 @@
         "uni-dunkelblau-mwiddzat"
       ],
       "video": "uni-dunkelblau-video-mwide7v9"
+    },
+    "Rot": {
+      "bilder": [
+        "uni-orange-mw1xdqo7",
+        "uni-orange-mw1xdx7t",
+        "uni-orange-mw1xe2qf"
+      ],
+      "video": "uni-orange-video-mw1xdlhn"
     }
   },
   "Glitzer": {

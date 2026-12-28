@@ -89,7 +89,7 @@
 <script src="js/emailjs-4.4.1.min.js"></script>
 <script>emailjs.init('VVvZEcTTvWomh7kAW');</script>
 
-<link rel="stylesheet" href="css/shop.css?v=1">
+<link rel="stylesheet" href="css/shop.css?v=2">
 <link rel="stylesheet" href="css/pastell.css?v=3">
 </head>
 
@@ -234,6 +234,18 @@
       </div>
     </div>
 
+    <div class="prod-card" data-variant="Glitzer" onclick="selectVariant('Glitzer');document.getElementById('bestellen').scrollIntoView({behavior:'smooth'})">
+      <div class="prod-img">
+        <img src="https://res.cloudinary.com/dw6amyijc/image/upload/v20551/glitzer-krone.jpg" alt="Glitzer-Geburtstagskrone für Hunde mit Namen" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="prod-overlay">
+          <div class="prod-overlay-left">
+            <div class="prod-name">Glitzer</div>
+            <div class="prod-price">ab 14,00 €</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="prod-card" data-variant="Edel &amp; Wild" onclick="selectVariant('Edel &amp; Wild');document.getElementById('bestellen').scrollIntoView({behavior:'smooth'})">
       <div class="prod-img">
         <img src="https://res.cloudinary.com/dw6amyijc/image/upload/v20551/royal-krone.jpg" alt="Edle Hundekrone Edel &amp; Wild mit goldenen Bommeln" loading="lazy" onerror="this.style.visibility='hidden'">
@@ -247,13 +259,40 @@
       </div>
     </div>
 
-    <div class="prod-card" data-variant="Glitzer" onclick="selectVariant('Glitzer');document.getElementById('bestellen').scrollIntoView({behavior:'smooth'})">
+    <div class="prod-card" data-variant="Eiskönigin" onclick="selectVariant('Eiskönigin');document.getElementById('bestellen').scrollIntoView({behavior:'smooth'})">
       <div class="prod-img">
-        <img src="https://res.cloudinary.com/dw6amyijc/image/upload/v20551/glitzer-krone.jpg" alt="Glitzer-Geburtstagskrone für Hunde mit Namen" loading="lazy" onerror="this.style.visibility='hidden'">
+        <img src="https://res.cloudinary.com/dw6amyijc/image/upload/v20551/eis-krone.jpg" alt="Glitzernde Eiskönigin-Hundekrone in Eisblau mit Schneeflocken" loading="lazy" onerror="this.style.visibility='hidden'">
         <div class="prod-overlay">
           <div class="prod-overlay-left">
-            <div class="prod-name">Glitzer</div>
+            <div class="prod-name">Eiskönigin</div>
+            <div class="prod-price">ab 18,00 €</div>
+            <div class="prod-badge">Neu · Winter</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prod-card" data-variant="Pailletten" onclick="selectVariant('Pailletten');document.getElementById('bestellen').scrollIntoView({behavior:'smooth'})">
+      <div class="prod-img">
+        <img src="https://res.cloudinary.com/dw6amyijc/image/upload/v20551/pailletten-bronze.jpg" alt="Funkelnde Pailletten-Hundekrone in Bronze oder Silber" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="prod-overlay">
+          <div class="prod-overlay-left">
+            <div class="prod-name">Pailletten-Krone</div>
+            <div class="prod-price">ab 23,00 €</div>
+            <div class="prod-badge">Glamour</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prod-card" data-variant="Nikolausmütze" onclick="selectVariant('Nikolausmütze');document.getElementById('bestellen').scrollIntoView({behavior:'smooth'})">
+      <div class="prod-img">
+        <img src="https://res.cloudinary.com/dw6amyijc/image/upload/v20551/muetze-rot.jpg" alt="Nikolausmütze für Hunde mit Namen in Rot oder Rosa" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="prod-overlay">
+          <div class="prod-overlay-left">
+            <div class="prod-name">Nikolausmütze</div>
             <div class="prod-price">ab 14,00 €</div>
+            <div class="prod-badge">Weihnachten</div>
           </div>
         </div>
       </div>
@@ -441,13 +480,25 @@
                 <span class="mode-sub">Zahlen zum Wechseln – jedes Jahr wieder nutzbar</span>
                 <span class="mode-price" data-ab-mode="zahl">ab 18,00 €</span>
               </button>
+              <button type="button" class="mode-tab" data-mode="anlass" role="radio" aria-checked="false" onclick="selectMode('anlass')">
+                <span class="mode-check" aria-hidden="true"></span>
+                <span class="mode-ico" aria-hidden="true">
+                  <svg viewBox="0 0 44 36" width="38" height="31"><polygon points="22,2 32,14 42,6 38,28 6,28 2,6 12,14" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M22 15.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="currentColor"/></svg>
+                </span>
+                <span class="mode-title">Besondere Anlässe</span>
+                <span class="mode-sub">Pailletten, Edel &amp; Wild, Winter &amp; Weihnachten</span>
+                <span class="mode-price" data-ab-mode="anlass">ab 14,00 €</span>
+              </button>
             </div>
             <div class="slbl" style="margin-top:14px">Variante wählen</div>
             <div class="chips">
               <span class="chip on" data-v="Party" data-mode="name" onclick="selectV(this)">Party</span>
               <span class="chip" data-v="Einfarbig" data-mode="name" onclick="selectV(this)">Einfarbig</span>
               <span class="chip" data-v="Glitzer" data-mode="name" onclick="selectV(this)">Glitzer</span>
-              <span class="chip" data-v="Edel &amp; Wild" data-mode="name" onclick="selectV(this)">Edel &amp; Wild</span>
+              <span class="chip" data-v="Edel &amp; Wild" data-mode="anlass" onclick="selectV(this)" hidden>Edel &amp; Wild</span>
+              <span class="chip" data-v="Eiskönigin" data-mode="anlass" onclick="selectV(this)" hidden>Eiskönigin</span>
+              <span class="chip" data-v="Pailletten" data-mode="anlass" onclick="selectV(this)" hidden>Pailletten</span>
+              <span class="chip" data-v="Nikolausmütze" data-mode="anlass" onclick="selectV(this)" hidden>Nikolausmütze</span>
               <span class="chip" data-v="Zahlenkrone Klassik" data-mode="zahl" onclick="selectV(this)" hidden>Klassik</span>
               <span class="chip" data-v="Zahlenkrone Leo" data-mode="zahl" onclick="selectV(this)" hidden>Leo</span>
               <span class="chip" data-v="Zahlenkrone Glitzer" data-mode="zahl" onclick="selectV(this)" hidden>Glitzer rosa</span>
@@ -913,9 +964,9 @@
      ============================================================ -->
 
 <!-- ERZEUGT:NOTFALL:START – Notfall-Katalog (scripts/seiten.js), nicht von Hand ändern -->
-<script src="js/katalog-notfall.js?v=40010e0b"></script>
+<script src="js/katalog-notfall.js?v=9d9ae3e7"></script>
 <!-- ERZEUGT:NOTFALL:ENDE -->
 <!-- Hauptscript des Shops. Nach Änderungen an js/shop.js die Versionsnummer erhöhen (Browser-Zwischenspeicher). -->
-<script src="js/shop.js?v=3"></script>
+<script src="js/shop.js?v=5"></script>
 </body>
 </html>

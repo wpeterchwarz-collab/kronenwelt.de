@@ -452,6 +452,8 @@ function petAufpreis(n) {
   return (a && typeof a[n + ' Pets'] === 'number') ? a[n + ' Pets'] : (PET_AUFPREIS[n] || 0);
 }
 const isZahl = (v) => (VARIANTEN[v || state.variant] || {}).typ === 'zahl';
+// Reiter im Konfigurator: 'zahl' (Zahlenkronen), 'name' (Standard) oder der Reiter aus katalog.json (z. B. 'anlass')
+const reiterVon = (v) => isZahl(v) ? 'zahl' : ((VARIANTEN[v || state.variant] || {}).reiter || 'name');
 function currentPrice() {
   const base = (PRICES[state.variant] || {})[state.size] || 15;
   return base + (isZahl() ? petAufpreis(state.pets) : 0);
@@ -495,6 +497,7 @@ function applyKatalog(k) {
     if (cfg.typ) neuV[p.name].typ = cfg.typ;
     if (cfg.naht != null) neuV[p.name].naht = cfg.naht;
     if (cfg.farbLabel) neuV[p.name].farbLabel = cfg.farbLabel;
+    if (cfg.reiter) neuV[p.name].reiter = cfg.reiter;
     if (Array.isArray(cfg.bommeln)) BOMMELS[p.name] = cfg.bommeln;
     if (p.texte && p.texte.kurz) SEO_TEXTE[p.name] = p.texte.kurz;
     neuP[p.name] = {};
@@ -727,6 +730,7 @@ function swatchFor(variant, f) {
     return dots('#ffffff', f.dot);
   }
   if (variant === 'Glitzer') return glitter(L === 'Weiss' ? '#efefeb' : L === 'Silber' ? '#c4c4cc' : f.dot);
+  if (variant === 'Eiskönigin') return glitter(f.dot);
   if (variant === 'Edel & Wild') {
     if (L === 'Gold')      return 'linear-gradient(135deg, #f3dc8a, #c09820 55%, #9a7410)';
     if (L === 'Schwarz')   return '#22202c';
@@ -810,15 +814,15 @@ function pickColor(label) {
 /* ---- ZAHLENKRONEN ---- */
 function selectMode(mode) {
   const first = [...document.querySelectorAll('.chip[data-v]')].find(c => c.dataset.mode === mode);
-  if (first && first.dataset.mode !== (isZahl() ? 'zahl' : 'name')) selectV(first);
+  if (first && first.dataset.mode !== reiterVon()) selectV(first);
 }
 
 // Tabs, Varianten-Chips, Grössen und Schritt 4 an die gewählte Variante anpassen
 function applyMode() {
-  const mode = isZahl() ? 'zahl' : 'name';
+  const mode = reiterVon();
   document.querySelectorAll('.mode-tab').forEach(t => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-checked', on); });
   document.querySelectorAll('.chip[data-v]').forEach(c => c.hidden = c.dataset.mode !== mode);
-  document.querySelectorAll('[data-block]').forEach(b => b.hidden = b.dataset.block !== mode);
+  document.querySelectorAll('[data-block]').forEach(b => b.hidden = b.dataset.block !== (isZahl() ? 'zahl' : 'name'));
   const cfg = VARIANTEN[state.variant] || {};
   const lbl = document.getElementById('cLbl');
   if (lbl) lbl.textContent = cfg.farbLabel || 'Stil & Farbe wählen';
@@ -1187,7 +1191,7 @@ function updateAbPreise() {
     if (a != null && el) el.textContent = 'ab ' + fmtEuro(a);
   });
   document.querySelectorAll('[data-ab-mode]').forEach(el => {
-    const list = Object.keys(VARIANTEN).filter(v => (isZahl(v) ? 'zahl' : 'name') === el.dataset.abMode).map(abPreis).filter(x => x != null);
+    const list = Object.keys(VARIANTEN).filter(v => reiterVon(v) === el.dataset.abMode).map(abPreis).filter(x => x != null);
     if (list.length) el.textContent = 'ab ' + fmtEuro(Math.min(...list));
   });
 }
