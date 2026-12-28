@@ -33,11 +33,11 @@ const RECHNUNG_LOGO = `<svg viewBox="0 0 200 200" width="110" height="110" xmlns
 </svg>`;
 
 const rBetrag = x => (Math.round((x || 0) * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const rHeute = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
+const rHeute = () => datumText(new Date());
 const rDatumPlus = (t, tage) => {
   const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(t || ''); if (!m) return '';
   const d = new Date(+m[3], +m[2] - 1, +m[1] + tage);
-  return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+  return datumText(d);
 };
 const rSumme = pos => Math.round(pos.reduce((s, p) => s + Math.round((parseFloat(p.menge) || 0) * (parseFloat(p.preis) || 0) * 100), 0)) / 100;
 const isoZuDatum = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
@@ -494,7 +494,7 @@ async function papierkramDatei(input) {
     renderRechnungen();
     showStatus(a.anzahl.toLocaleString('de-DE') + ' Rechnungen aus Papierkram übernommen ✓');
   } catch (e) {
-    showStatus(e.message === 'unbekannte_aktion' ? 'Bitte zuerst Code.gs ab Version 1.13 im Apps Script bereitstellen.' : ((e.daten && e.daten.text) || apiFehlerText(e)), 'error');
+    showStatus(serverFehlerText(e, '1.13'), 'error');
   } finally { rechnungLaeuft = false; }
 }
 
@@ -509,7 +509,7 @@ async function papierkramPdf(nr) {
     if (w) w.location.href = a.url; else window.open(a.url, '_blank');
   } catch (e) {
     if (w) w.close();
-    showStatus(e.message === 'unbekannte_aktion' ? 'Bitte zuerst Code.gs ab Version 1.13 im Apps Script bereitstellen.' : ((e.daten && e.daten.text) || apiFehlerText(e)), 'error');
+    showStatus(serverFehlerText(e, '1.13'), 'error');
   }
 }
 
@@ -549,7 +549,7 @@ async function rechnungBezahltKlick(nr, zuruecksetzen) {
     renderRechnungen();
     showStatus(zuruecksetzen ? nr + ' ist wieder offen.' : nr + ' ist als bezahlt markiert ✓');
   } catch (e) {
-    showStatus(e.message === 'unbekannte_aktion' ? 'Bitte Code.gs ab Version 1.12 im Apps Script bereitstellen.' : ((e.daten && e.daten.text) || apiFehlerText(e)), 'error');
+    showStatus(serverFehlerText(e, '1.12'), 'error');
   } finally { rechnungLaeuft = false; }
 }
 
@@ -576,7 +576,7 @@ async function rechnungFestschreiben() {
     if (d.bestellnr && bestellungen) { const b = bestellungen.find(x => x.nr === d.bestellnr); if (b) b.rechnungsnr = r.rechnung.nr; }
     showStatus('Rechnung ' + r.rechnung.nr + ' ist festgeschrieben ✓ Jetzt „Drucken / PDF“.');
   } catch (e) {
-    showStatus((e.daten && e.daten.text) || apiFehlerText(e), 'error');
+    showStatus(serverFehlerText(e), 'error');
   } finally { rechnungLaeuft = false; }
 }
 
@@ -589,7 +589,7 @@ async function rechnungStornoKlick(nr) {
     await ladeRechnungen(true);
     const b = (bestellungen || []).find(x => x.rechnungsnr === nr); if (b) b.rechnungsnr = '';
     showStatus('Stornorechnung ' + r.rechnung.nr + ' ist erstellt ✓');
-  } catch (e) { showStatus((e.daten && e.daten.text) || apiFehlerText(e), 'error'); }
+  } catch (e) { showStatus(serverFehlerText(e), 'error'); }
 }
 
 // ---------- Drucken ----------

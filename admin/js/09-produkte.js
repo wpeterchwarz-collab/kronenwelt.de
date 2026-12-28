@@ -61,7 +61,8 @@ function zahlPreiseAktualisieren() {
 }
 
 async function savePreise() {
-  const id = (v, g) => ('price_' + v + '_' + g).replace(/[^a-zA-Z0-9_]/g, '_');
+  if (!KATALOG) { showStatus('Die Produkte sind noch nicht geladen. Bitte die Seite neu laden.', 'error'); return; }
+  const id = PREIS_ID;
   // Bestehende Einträge behalten, damit nichts verloren geht, was hier nicht angezeigt wird
   const newPrices = JSON.parse(JSON.stringify(currentPrices));
   VARIANTEN_LIST.forEach(v => {
@@ -78,24 +79,19 @@ async function savePreise() {
 
   showStatus('Preise werden gespeichert...', 'loading');
   try {
-    if (KATALOG) {
-      // Neuesten Katalog holen, nur die Preise ändern – alles andere bleibt, wie es auf GitHub steht
-      const kFile = await githubGet('katalog.json');
-      const k = JSON.parse(decodeURIComponent(escape(atob(kFile.content))));
-      k.produkte.forEach(p => {
-        ((p.merkmale || {}).groesse || []).forEach(g => {
-          if (newPrices[p.name] && typeof newPrices[p.name][g.wert] === 'number') g.preis = newPrices[p.name][g.wert];
-        });
+    // Neuesten Katalog holen, nur die Preise ändern – alles andere bleibt, wie es auf GitHub steht
+    const k = await githubJson('katalog.json');
+    k.produkte.forEach(p => {
+      ((p.merkmale || {}).groesse || []).forEach(g => {
+        if (newPrices[p.name] && typeof newPrices[p.name][g.wert] === 'number') g.preis = newPrices[p.name][g.wert];
       });
-      (((k.optionen || {}).zahlenpets || {}).werte || []).forEach(o => {
-        const x = newPrices[AUFPREIS_KEY][o.wert + ' Pets'];
-        if (o.wert !== 3 && typeof x === 'number') o.aufpreis = x;
-      });
-      await githubPut('katalog.json', JSON.stringify(k, null, 2) + '\n', 'Admin: Preise aktualisiert');
-      KATALOG = k;
-    } else {
-      await githubPut('preise.json', JSON.stringify(newPrices, null, 2), 'Admin: Preise aktualisiert');
-    }
+    });
+    (((k.optionen || {}).zahlenpets || {}).werte || []).forEach(o => {
+      const x = newPrices[AUFPREIS_KEY][o.wert + ' Pets'];
+      if (o.wert !== 3 && typeof x === 'number') o.aufpreis = x;
+    });
+    await githubPut('katalog.json', JSON.stringify(k, null, 2) + '\n', 'Admin: Preise aktualisiert');
+    KATALOG = k;
     currentPrices = newPrices;
     showStatus('Preise gespeichert! Die Website wird in ~1 Minute aktualisiert.');
   } catch(e) {
@@ -114,59 +110,30 @@ async function sha1(str) {
 // ============================================================
 // MEHR FOTOS & VIDEO (medien.json)
 // ============================================================
-// Farbnamen müssen exakt wie im Konfigurator der Website heissen
-let MEDIEN_VARIANTEN = {
-  'Party':                { slug: 'party',         farben: ['Rosa mit Punkten', 'Grau mit Punkten', 'Mint mit Punkten', 'Lila mit Punkten', 'Petrol mit Punkten', 'Konfetti', 'Weiss/Blau/Grün'] },
-  'Einfarbig':            { slug: 'uni',           farben: ['Berry', 'Blau', 'Dunkelblau', 'Grün', 'Orange', 'Rot'] },
-  'Glitzer':              { slug: 'glitzer',       farben: ['Blau', 'Türkis', 'Rosa', 'Pink', 'Silber', 'Weiss', 'Gold'] },
-  'Edel & Wild':          { slug: 'edel',          farben: ['Gold', 'Schwarz', 'Rosa', 'Leo Braun', 'Leo Weiss', 'Leopard'] },
-  'Eiskönigin':           { slug: 'eis',           farben: ['Eisblau'] },
-  'Pailletten':           { slug: 'pailletten',    farben: ['Bronze', 'Silber'] },
-  'Nikolausmütze':        { slug: 'muetze',        farben: ['Rot', 'Rosa'] },
-  'Zahlenkrone Klassik':  { slug: 'zahl-klassik',  farben: ['Rosa', 'Mint', 'Weiss/bunte Punkte'] },
-  'Zahlenkrone Leo':      { slug: 'zahl-leo',      farben: ['Gold / Zahlen schwarz', 'Schwarz / Zahlen gold'] },
-  'Zahlenkrone Glitzer':  { slug: 'zahl-glitzer',  farben: ['Zahlen schwarz', 'Zahlen weiss'] },
-  'Zahlenkrone Konfetti': { slug: 'zahl-konfetti', farben: ['Zahlenpads Mint', 'Zahlenpads Rosa'] }
-};
+// Krone -> Farben (aus katalog.json)
+let MEDIEN_VARIANTEN = {};
 // Produkt -> { _default: Kollektionsbild, Farbe: fester Name des Hauptfotos } (aus katalog.json)
-let PF_MAP = null;
-// Kronen, Farben und Foto-Namen aus produktfotos.json übernehmen (gleiche Datei wie der Konfigurator)
+let PF_MAP = {};
+// Kronen, Farben und Foto-Namen übernehmen (Form siehe fotosAusKatalog)
 function uebernehmeProduktfotos(json) {
-  const kronen = Object.keys(json || {}).filter(k => !k.startsWith('_') && json[k] && typeof json[k] === 'object');
-  if (!kronen.length) return false;
+  const kronen = Object.keys(json);
   const name = id => String(id || '').trim().replace(/\.(jpe?g|png|webp)$/i, '');
-  const liste = [{ key: 'mila-hero', label: '⭐ Hero-Bild (Startseite)', variant: 'Startseite', ext: 'png' }];
-  kronen.forEach(v => { const d = name(json[v]._default); if (d) liste.push({ key: d, label: '⭐ Kollektion – ' + v, variant: 'Startseite' }); });
-  kronen.forEach(v => {
-    const proFoto = {};                       // Farben mit demselben Foto zusammenfassen (z.B. Rosa / Pink)
-    Object.entries(json[v]).forEach(([f, id]) => {
-      if (f === '_default' || !name(id)) return;
-      (proFoto[name(id)] = proFoto[name(id)] || []).push(f);
-    });
-    Object.entries(proFoto).forEach(([id, farben]) => {
-      const gleich = id === name(json[v]._default) ? ' (gleiches Foto wie Kollektion)' : '';
-      liste.push({ key: id, label: farben.join(' / ') + gleich, variant: v });
-    });
-  });
-  PRODUKT_FOTOS = liste;
   VARIANTEN_LIST = kronen;
   PF_MAP = {};
   kronen.forEach(v => {
     PF_MAP[v] = {};
     Object.entries(json[v]).forEach(([f, id]) => { if (name(id)) PF_MAP[v][f] = name(id); });
   });
-  const neu = {};
-  kronen.forEach(v => {
-    neu[v] = { slug: (MEDIEN_VARIANTEN[v] && MEDIEN_VARIANTEN[v].slug) || medienSlug(v),
-               farben: Object.keys(json[v]).filter(f => f !== '_default') };
-  });
-  MEDIEN_VARIANTEN = neu;
-  return true;
+  MEDIEN_VARIANTEN = {};
+  kronen.forEach(v => { MEDIEN_VARIANTEN[v] = { farben: Object.keys(json[v]).filter(f => f !== '_default') }; });
 }
 
 const MEDIEN_MAX_FOTOS = 5;                       // + Hauptfoto = 6
 const MEDIEN_VIDEO_EAGER = 'c_limit,q_auto,w_1280/mp4'; // muss zur Video-URL der Website passen
 const medienAuswahl = {};                         // gewählte Farbe je Krone ('_default' = alle Farben)
+// Bis katalog.json geladen ist, gilt der Notfall-Katalog (js/katalog-notfall.js, erzeugt von scripts/seiten.js).
+// So erkennen z. B. Bestellungen, die früher da sind, ihre Kronen schon richtig (MK-Nummern).
+listenAusKatalog(KATALOG_NOTFALL);
 let medienZiel = null;                            // { v, k } für den laufenden Upload
 
 const clName_ = () => localStorage.getItem('mkw_cl_name') || 'dw6amyijc';
@@ -197,17 +164,10 @@ const kronenListe = () => Object.keys(MEDIEN_VARIANTEN);
 const auswahlVon = v => medienAuswahl[v] || '_default';
 
 // fester Name des Hauptfotos für Krone v und Farbe k ('_default' = Kollektionsbild)
-function hauptId(v, k) {
-  if (PF_MAP && PF_MAP[v]) return PF_MAP[v][k] || null;
-  if (k === '_default') {                         // Fallback ohne produktfotos.json
-    const f = PRODUKT_FOTOS.find(p => p.variant === 'Startseite' && p.label === '⭐ Kollektion – ' + v);
-    return f ? f.key : null;
-  }
-  return null;
-}
+const hauptId = (v, k) => (PF_MAP[v] || {})[k] || null;
 // andere Farben, die dasselbe Hauptfoto benutzen
 function teilenFoto(v, k, id) {
-  if (!PF_MAP || !PF_MAP[v] || !id) return [];
+  if (!PF_MAP[v] || !id) return [];
   return Object.entries(PF_MAP[v]).filter(([f, x]) => f !== k && x === id).map(([f]) => f === '_default' ? 'Kollektionsbild (alle Farben)' : f);
 }
 const hauptUrl = (id, ext, w) => `https://res.cloudinary.com/${clName_()}/image/upload/c_fill,w_${w},h_${w}/${encodeURI(id)}.${ext || 'jpg'}?t=${bust(id)}`;
@@ -406,8 +366,7 @@ function medienKey() {
   return { key, secret };
 }
 function medienNeueId(v, k, typ) {
-  const info = MEDIEN_VARIANTEN[v];
-  return info.slug + (k === '_default' ? '' : '-' + medienSlug(k)) + (typ === 'video' ? '-video' : '') + '-' + Date.now().toString(36);
+  return medienSlug(v) + (k === '_default' ? '' : '-' + medienSlug(k)) + (typ === 'video' ? '-video' : '') + '-' + Date.now().toString(36);
 }
 
 // Signierter Upload zu Cloudinary mit Fortschrittsanzeige

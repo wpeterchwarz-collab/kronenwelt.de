@@ -506,8 +506,7 @@ async function rechnungVorVersandKlick(nr) {
       + ' Zum Schluss die DHL-Sendungsnummer eintragen und „Versenden“.');
   } catch (e) {
     if (serienFehler(nr, e)) return;
-    showStatus(e.message === 'unbekannte_aktion' ? 'Bitte Code.gs ab Version 1.15 im Apps Script bereitstellen.'
-      : (e.daten && e.daten.text) || apiFehlerText(e), 'error');
+    showStatus(serverFehlerText(e, '1.15'), 'error');
   } finally {
     delete versandRechnungLaeuft[nr];
     const k = rechnungVorVersandKnopf(nr);                // nach Erfolg ist der Knopf weg, sonst wieder frei
@@ -601,7 +600,7 @@ async function textKopieren(t, meldung) {
 
 // ---------- Bestellung von Hand (Etsy, Amazon, Markt, …) ----------
 let formular = null;
-const heuteIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const heuteIso = () => datumIso(new Date());
 function neuePosition() {
   const v = kronenListe()[0];
   return { variante: v, farbe: MEDIEN_VARIANTEN[v].farben[0], groesse: groessenFuer(v)[0], pets: 3, pers: '', preis: null };

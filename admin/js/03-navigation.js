@@ -7,8 +7,8 @@
 // = ein neuer Eintrag hier + ein <div id="tab-…" class="content">. Navigation, Unterreiter
 // und Adresszeile (#produkte/medien) bauen sich daraus von selbst.
 // ============================================================
-const ADMIN_VERSION = '1.21';
-const ADMIN_NEU = 'Aufgeräumt: gemeinsame Hilfsfunktionen für Texte und Euro-Beträge. Sonst keine Änderungen.';
+const ADMIN_VERSION = '1.22';
+const ADMIN_NEU = 'Sicherer speichern: Konnten Galerie oder Fotos nicht geladen werden, kann nichts mehr aus Versehen überschrieben werden.';
 
 // Shops: jede Bestellung gehört zu einem Shop (Farbe in Listen). Ein weiterer Shop = ein Eintrag hier.
 // etsy = Name des Etsy-Shops, so wie er in der Spalte „Shop“ steht; der erste Shop ist der Standard (Webshop, Amazon, Markt …)
@@ -95,7 +95,6 @@ function geheZu(ziel, ohneVerlauf) {
   if (seite === 'rechnungen') ladeRechnungen();
 }
 // Alter Name, falls irgendwo noch benutzt
-function showTab(name) { geheZu(name); }
 
 function seiteAusAdresse() {
   const [b, s] = location.hash.replace('#', '').split('/');

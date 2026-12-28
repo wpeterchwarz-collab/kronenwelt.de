@@ -31,6 +31,12 @@ const apiFehlerText = e => e.message === 'nicht_erlaubt' ? 'Der Admin-Schlüssel
   : e.message === 'unbekannte_aktion' ? 'Das Apps Script ist noch die alte Version. Bitte neue Version bereitstellen.'
   : 'Die Tabelle ist gerade nicht erreichbar (' + e.message + ').';
 
+// Wie apiFehlerText, aber bevorzugt mit dem Text, den das Apps Script mitschickt.
+// abVersion: ab dieser Version kennt Code.gs die Aktion, z. B. '1.12'
+const serverFehlerText = (e, abVersion) => abVersion && e.message === 'unbekannte_aktion'
+  ? 'Bitte Code.gs ab Version ' + abVersion + ' im Apps Script bereitstellen.'
+  : (e.daten && e.daten.text) || apiFehlerText(e);
+
 async function saveSchnittstelle() {
   const url = document.getElementById('settingsApiUrl').value.trim();
   const sch = document.getElementById('settingsApiSchluessel').value.trim();

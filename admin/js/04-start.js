@@ -8,7 +8,6 @@ let fotoPruefung = null;                      // Ergebnis der Hauptfoto-Prüfung
 let fotoPruefungLaeuft = 0;                   // Nummer der laufenden Prüfung (ältere Ergebnisse verwerfen)
 let datenGeladen = false;
 const KLEINUNTERNEHMER_GRENZE = 25000;        // § 19 UStG: Umsatz im Vorjahr höchstens 25.000 € (seit 2025)
-const KLEINUNTERNEHMER_LAUFEND = 100000;      // … und im laufenden Jahr höchstens 100.000 €
 
 function renderUebersicht() {
   const d = document.getElementById('startDatum');
