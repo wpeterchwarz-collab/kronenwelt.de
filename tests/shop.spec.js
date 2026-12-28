@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { openShop, blockExternal, preise, euro } = require('./helpers');
 
-const NAMENSKRONEN = ['Party', 'Einfarbig', 'Glitzer', 'Edel & Wild', 'Eiskönigin', 'Pailletten', 'Nikolausmütze'];   // erster Reiter
+const NAMENSKRONEN = ['Party', 'Einfarbig', 'Glitzer', 'Edel & Wild', 'Nikolausmütze'];   // erster Reiter
 const ZAHLENKRONEN = ['Zahlenkrone Klassik', 'Zahlenkrone Leo', 'Zahlenkrone Glitzer', 'Zahlenkrone Konfetti'];
 const AUFPREIS = preise['Zahlenpets Aufpreis'];
 
@@ -88,7 +88,7 @@ test.describe('Namenskronen', () => {
     await openShop(page);
     await page.click('.chip[data-v="Einfarbig"]');
     const farben = await page.$$eval('#colorChips [data-c]', e => e.map(x => x.dataset.c));
-    expect(farben).toEqual(['Berry', 'Blau', 'Dunkelblau', 'Grün', 'Orange', 'Rot']);
+    expect(farben).toEqual(['Berry', 'Blau', 'Dunkelblau', 'Grün', 'Orange']);
   });
 
   test('Leo-Muster ohne Namensaufdruck', async ({ page }) => {
@@ -101,19 +101,15 @@ test.describe('Namenskronen', () => {
   });
 });
 
-test.describe('Winter und Pailletten', () => {
+test.describe('Nikolausmütze', () => {
   test('nur zwei Reiter, alle Kronen ohne Zahlenpads stehen im ersten', async ({ page }) => {
     await openShop(page);
     await expect(page.locator('.mode-tab')).toHaveCount(2);
     for (const v of NAMENSKRONEN) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeVisible();
   });
 
-  test('Eiskönigin und Pailletten ohne Namensaufdruck, Nikolausmütze mit Namen', async ({ page }) => {
+  test('mit Namensaufdruck', async ({ page }) => {
     await openShop(page);
-    for (const v of ['Eiskönigin', 'Pailletten']) {
-      await page.click(`.chip[data-v="${v}"]`);
-      await expect(page.locator('#nIn')).toBeDisabled();
-    }
     await page.click('.chip[data-v="Nikolausmütze"]');
     await expect(page.locator('#nIn')).toBeEnabled();
   });
