@@ -594,12 +594,25 @@ test.describe('Admin: Lager', () => {
     expect(lagerStand(t).bestand[PARTY_ROSA_GR]).toEqual({ Werkstatt: 0, 'Markt & Webshop': 2 });
   });
 
+  test('Zahlenkrone Konfetti liegt getrennt nach Bommelfarbe im Lager', async ({ page }) => {
+    await openAdmin(page, [], { seite: '#lager', api: true,
+      lager: [['01.11.2026', '10:00', 'KR-ZKONFETTI-MINT-GR', '', 'Werkstatt', 2, 'Genäht', '', ''],
+              ['01.11.2026', '10:00', 'KR-ZKONFETTI-ROSA-GR', '', 'Werkstatt', 5, 'Genäht', '', '']] });
+    const zeilen = page.locator('.lg-produkt[data-produkt="Zahlenkrone Konfetti"] tbody tr');
+    await expect(zeilen).toHaveCount(2);
+    expect(await zeilen.evaluateAll(z => z.map(r => [...r.cells].slice(0, 2).map(c => c.textContent.trim()))))
+      .toEqual([['Bommel grün', '2'], ['Bommel rosa', '5']]);
+    // Verkäufe buchen je nach gewählter Farbe der Zahlenpads ab
+    expect(await page.evaluate(() => ['Zahlenpads Mint', 'Zahlenpads Rosa'].map(f => artikelnummer('Zahlenkrone Konfetti', f, 'Gross + 6 Pets'))))
+      .toEqual(['KR-ZKONFETTI-MINT-GR', 'KR-ZKONFETTI-ROSA-GR']);
+  });
+
   test('Mindestbestand für alle Artikel einer Kiste auf einmal', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#lager', api: true });
     await page.click('.lg-modus [data-modus="mindest"]');
     await page.click('#lagerKisten [data-kiste="Etsy"]');
     await page.click('.lg-alle button');
-    // Lagerartikel: je Farbe und Größe, Zahlenkronen nur je Größe (ohne Pads)
+    // Lagerartikel: je Farbe und Größe, Zahlenkronen nach Lagerartikel (ohne Pads)
     const anzahl = katalog.produkte.reduce((n, p) => n + new Set(p.merkmale.farbe.map(f => (f.lager && f.lager.name) || f.wert)).size * p.merkmale.groesse.length, 0);
     await expect(page.locator('#lagerLeiste')).toContainText('Mindestbestand in Etsy · ' + anzahl + ' Änderungen');
     await page.click('#lgSpeichern');
@@ -1042,12 +1055,12 @@ test.describe('Admin: Lager – Zahlenkronen ohne Pads', () => {
   const BRAUN_XM = 'KR-' + LEO.kuerzel + '-BRAUN-XM';
   const ZAHLEN = katalog.produkte.filter(p => (p.optionen || []).includes('zahlenpets'));
 
-  test('jede Zahlenkrone hat im Lager nur eine Zeile je Größe, andere Kronen bleiben nach Farbe', async ({ page }) => {
+  test('Zahlenkronen liegen ohne Pads im Lager (Konfetti nach Bommelfarbe), andere Kronen nach Farbe', async ({ page }) => {
     await openAdmin(page, [], { seite: '#lager', api: true });
     const rows = name => page.locator(`.lg-produkt[data-produkt="${name}"] tbody td:first-child`);
     for (const p of ZAHLEN) {
       await page.locator(`.lg-produkt[data-produkt="${p.name}"] summary`).click();
-      await expect(rows(p.name)).toHaveText([p.name === 'Zahlenkrone Leo' ? 'Leo braun, ohne Zahlenpads' : 'ohne Zahlenpads']);
+      await expect(rows(p.name)).toHaveText({ 'Zahlenkrone Leo': ['Leo braun, ohne Zahlenpads'], 'Zahlenkrone Konfetti': ['Bommel grün', 'Bommel rosa'] }[p.name] || ['ohne Zahlenpads']);
     }
     await page.locator('.lg-produkt[data-produkt="Party"] summary').click();
     await expect(rows('Party')).toHaveCount(PARTY.merkmale.farbe.length);
