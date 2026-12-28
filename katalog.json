@@ -532,7 +532,8 @@
           "#d4b840",
           "#d4b840",
           "#d4b840"
-        ]
+        ],
+        "reiter": "anlass"
       }
     },
     {
@@ -583,7 +584,72 @@
           "#bfe6f4",
           "#ffffff",
           "#bfe6f4"
+        ],
+        "reiter": "anlass"
+      }
+    },
+    {
+      "id": "pailletten",
+      "gruppe": "kronen",
+      "name": "Pailletten",
+      "kuerzel": "PAILLETTEN",
+      "hauptfoto": "pailletten-bronze",
+      "personalisierung": null,
+      "optionen": [],
+      "texte": {
+        "kurz": "Funkelnde Hundekrone aus Pailletten in Bronze oder Silber – ein Hingucker für Geburtstag und Fotoshooting.",
+        "googleTitel": "Pailletten Hundekrone Bronze oder Silber",
+        "googleText": "Handgemachte Hundekrone aus funkelnden Pailletten in Bronze oder Silber – ein tolles Geschenk zum Geburtstag und für Fotoshootings. Ohne Namensaufdruck."
+      },
+      "merkmale": {
+        "farbe": [
+          {
+            "wert": "Bronze",
+            "kuerzel": "BRONZE",
+            "foto": "pailletten-bronze",
+            "personalisierbar": false,
+            "anzeige": {
+              "bg": "#f3e6dc",
+              "sc": "#7a4a2a",
+              "dot": "#b07850",
+              "css": ""
+            }
+          },
+          {
+            "wert": "Silber",
+            "kuerzel": "SILBER",
+            "foto": "pailletten-silber",
+            "personalisierbar": false,
+            "anzeige": {
+              "bg": "#f0f0f0",
+              "sc": "#5a5a66",
+              "dot": "#a8a8b4",
+              "css": "chip-weiss"
+            }
+          }
+        ],
+        "groesse": [
+          {
+            "wert": "Gross",
+            "preis": 25
+          },
+          {
+            "wert": "Klein",
+            "preis": 24
+          },
+          {
+            "wert": "Mini",
+            "preis": 23
+          }
         ]
+      },
+      "konfigurator": {
+        "bommeln": [
+          "#c0c0c8",
+          "#b07850",
+          "#c0c0c8"
+        ],
+        "reiter": "anlass"
       }
     },
     {
@@ -646,7 +712,8 @@
           "#ffffff",
           "#ffffff",
           "#ffffff"
-        ]
+        ],
+        "reiter": "anlass"
       }
     },
     {

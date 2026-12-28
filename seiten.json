@@ -3,11 +3,12 @@
 
   "karten": {
     "_info": "Produktkarten der Startseite: Reihenfolge und Zusatzangaben je Produkt (Schlüssel = id aus katalog.json). Produkte, die hier fehlen, erscheinen automatisch hinten mit ihrem Namen.",
-    "reihenfolge": ["einfarbig", "party", "edel-wild", "eiskoenigin", "nikolausmuetze", "glitzer", "zahlenkrone-klassik", "zahlenkrone-leo", "zahlenkrone-glitzer", "zahlenkrone-konfetti"],
+    "reihenfolge": ["einfarbig", "party", "glitzer", "edel-wild", "eiskoenigin", "pailletten", "nikolausmuetze", "zahlenkrone-klassik", "zahlenkrone-leo", "zahlenkrone-glitzer", "zahlenkrone-konfetti"],
     "einfarbig": { "badge": "★ Bestseller", "alt": "Einfarbige Hundekrone mit Bommeln, personalisierbar mit Namen" },
     "party": { "alt": "Bunte Party-Geburtstagskrone für Hunde mit Namen" },
     "edel-wild": { "badge": "Premium", "badgeDunkel": true, "alt": "Edle Hundekrone Edel & Wild mit goldenen Bommeln" },
     "eiskoenigin": { "badge": "Neu · Winter", "alt": "Glitzernde Eiskönigin-Hundekrone in Eisblau mit Schneeflocken" },
+    "pailletten": { "titel": "Pailletten-Krone", "badge": "Glamour", "alt": "Funkelnde Pailletten-Hundekrone in Bronze oder Silber" },
     "nikolausmuetze": { "badge": "Weihnachten", "alt": "Nikolausmütze für Hunde mit Namen in Rot oder Rosa" },
     "glitzer": { "alt": "Glitzer-Geburtstagskrone für Hunde mit Namen" },
     "zahlenkrone-klassik": { "badge": "Neu · Wechselzahlen", "alt": "Zahlenkrone Klassik für Hunde mit austauschbaren Geburtstagszahlen" },
