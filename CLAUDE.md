@@ -50,8 +50,8 @@ Drei Teile, die über JSON-Dateien und eine HTTP-Schnittstelle zusammenhängen:
 lesen sie. Kürzel/Artikelnummern nie ändern – sie sind die feste Kennung in Lager und Bestellungen.
 
 **Erzeugte Dateien:** `scripts/seiten.js` erzeugt aus `seiten.json` + `katalog.json` + `vorlagen/unterseite.html`
-die Unterseiten (z. B. `zahlenkrone-hund.html`), `sitemap.xml`, `js/katalog-notfall.js` (Notfall-Katalog des
-Shops, Versionsnummer in `index.html` = Prüfsumme) und die Blöcke in `index.html` zwischen
+die Unterseiten (z. B. `zahlenkrone-hund.html`), `sitemap.xml`, `js/katalog-notfall.js` (Notfall-Katalog für
+Shop und Admin, Versionsnummer in `index.html` = Prüfsumme) und die Blöcke in `index.html` zwischen
 `<!-- ERZEUGT:…:START -->` und `<!-- ERZEUGT:…:ENDE -->`. `scripts/merchant-feed.js` erzeugt `merchant-feed.xml`.
 Diese Stellen nie von Hand bearbeiten, sondern Generator/Vorlage ändern und neu erzeugen. Auf `main` erledigt das
 `.github/workflows/merchant-feed.yml` automatisch und committet das Ergebnis.

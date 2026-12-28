@@ -256,7 +256,7 @@ function notfallKatalog(katalog) {
   delete k._info;
   (k.produkte || []).forEach(p => { if (p.texte) { delete p.texte.googleTitel; delete p.texte.googleText; } });
   return '// ERZEUGT aus katalog.json von scripts/seiten.js – nicht von Hand ändern.\n'
-    + '// Notfall-Stand für den Shop (js/shop.js), falls katalog.json nicht geladen werden kann.\n'
+    + '// Notfall-Stand für Shop (js/shop.js) und Admin, falls katalog.json nicht geladen werden kann.\n'
     + 'const KATALOG_NOTFALL = ' + JSON.stringify(k) + ';\n';
 }
 const kurzHash = t => require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 8);

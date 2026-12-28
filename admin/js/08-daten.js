@@ -41,7 +41,19 @@ async function githubGet(path) {
   return res.json();
 }
 
+// JSON-Datei lesen. Schlägt das fehl, merkt sich nichtGeladen die Datei: githubPut speichert sie dann nicht,
+// sonst würde ein leerer Stand alle vorhandenen Einträge überschreiben.
+const nichtGeladen = new Set();
+async function githubJson(path) {
+  nichtGeladen.add(path);
+  const datei = await githubGet(path);
+  const inhalt = JSON.parse(decodeURIComponent(escape(atob(datei.content))));
+  nichtGeladen.delete(path);
+  return inhalt;
+}
+
 async function githubPut(path, content, message) {
+  if (nichtGeladen.has(path)) throw new Error('Die Daten konnten vorher nicht geladen werden. Bitte die Seite neu laden und noch einmal versuchen.');
   if ((await zugaengePruefen()).github) {
     try { return await schnittstelle('github', { art: 'schreiben', pfad: path, inhalt: content, nachricht: message }); }
     catch (e) { throw new Error(e.message === 'github_token_ungueltig' ? 'GitHub lehnt das Token im Apps Script ab (abgelaufen?). Bitte ein neues GITHUB_TOKEN eintragen.' : (e.daten && e.daten.text) || e.message); }
@@ -84,49 +96,14 @@ async function loadCurrentData() {
   showStatus('Daten werden geladen...', 'loading');
   try {
     await githubVorladen(['katalog.json', 'galerie.json', 'medien.json']);   // ab 1.8: ein Abruf für alles
-    // Produktkatalog laden (Kronen, Farben, Größen, Preise, Hauptfotos)
+    const fehlt = [];
+    // Produktkatalog (Kronen, Farben, Größen, Preise, Hauptfotos); notfalls der Stand der Website
     try {
-      const kFile = await githubGet('katalog.json');
-      KATALOG = JSON.parse(decodeURIComponent(escape(atob(kFile.content))));
-      if (!Array.isArray(KATALOG.produkte) || !KATALOG.produkte.length) throw new Error('leer');
-      currentPrices = preiseAusKatalog(KATALOG);
-      uebernehmeProduktfotos(fotosAusKatalog(KATALOG));
-    } catch(e) {
-      KATALOG = null;
-      console.log('katalog.json nicht gefunden, nutze preise.json / produktfotos.json');
-    }
-
-    // Alter Stand (nur ohne katalog.json): Preise aus preise.json
-    if (!KATALOG) try {
-      const preiseFile = await githubGet('preise.json');
-      currentPrices = { ...currentPrices, ...JSON.parse(decodeURIComponent(escape(atob(preiseFile.content)))) };
-    } catch(e) {
-      console.log('preise.json nicht gefunden, nutze Standard-Preise');
-    }
-
-    // Galerie aus galerie.json laden
-    try {
-      const galerieFile = await githubGet('galerie.json');
-      currentGalerie = JSON.parse(decodeURIComponent(escape(atob(galerieFile.content))));
-    } catch(e) {
-      currentGalerie = [];
-    }
-
-    // Alter Stand (nur ohne katalog.json): Kronen & Farben aus produktfotos.json
-    if (!KATALOG) try {
-      const pfFile = await githubGet('produktfotos.json');
-      uebernehmeProduktfotos(JSON.parse(decodeURIComponent(escape(atob(pfFile.content)))));
-    } catch(e) {
-      console.log('produktfotos.json nicht gefunden, nutze eingebaute Liste');
-    }
-
-    // Weitere Fotos & Videos aus medien.json laden
-    try {
-      const medienFile = await githubGet('medien.json');
-      currentMedien = JSON.parse(decodeURIComponent(escape(atob(medienFile.content)))) || {};
-    } catch(e) {
-      currentMedien = {};
-    }
+      katalogUebernehmen(await githubJson('katalog.json').catch(() => fetch('katalog.json', { cache: 'no-cache' }).then(r => r.json())));
+    } catch(e) { fehlt.push('Produkte'); }
+    try { currentGalerie = await githubJson('galerie.json'); } catch(e) { fehlt.push('Galerie'); }
+    // Weitere Fotos & Videos
+    try { currentMedien = (await githubJson('medien.json')) || {}; } catch(e) { fehlt.push('Fotos & Videos'); }
 
     renderPreise();
     renderGalerie();
@@ -134,7 +111,8 @@ async function loadCurrentData() {
     fotoPruefung = null; fotoPruefungLaeuft = 0; datenGeladen = true;
     if (document.getElementById('tab-start').style.display !== 'none') renderUebersicht();
     if (document.getElementById('tab-lager').style.display !== 'none') ladeLager();
-    showStatus('Daten geladen ✓');
+    if (fehlt.length) showStatus('Nicht geladen: ' + fehlt.join(', ') + '. Bitte die Seite neu laden.', 'error');
+    else showStatus('Daten geladen ✓');
   } catch(e) {
     showStatus('Fehler beim Laden: ' + e.message, 'error');
     renderPreise();
@@ -146,6 +124,15 @@ async function loadCurrentData() {
 // ============================================================
 // KATALOG (katalog.json)
 // ============================================================
+function katalogUebernehmen(k) {
+  if (!k || !Array.isArray(k.produkte) || !k.produkte.length) throw new Error('Katalog ist leer');
+  KATALOG = k;
+  listenAusKatalog(k);
+}
+function listenAusKatalog(k) {
+  currentPrices = preiseAusKatalog(k);
+  uebernehmeProduktfotos(fotosAusKatalog(k));
+}
 // Preise in der bekannten Form { Krone: { Gross: 15, … }, 'Zahlenpets Aufpreis': { '6 Pets': 3, … } }
 function preiseAusKatalog(k) {
   const out = {};
@@ -158,7 +145,7 @@ function preiseAusKatalog(k) {
   pets.forEach(o => { if (o.wert !== 3) out[AUFPREIS_KEY][o.wert + ' Pets'] = o.aufpreis; });
   return out;
 }
-// Hauptfotos in der Form von produktfotos.json { Krone: { _default: 'id', Farbe: 'id' } }
+// Hauptfotos je Krone: { Krone: { _default: 'id', Farbe: 'id' } }
 function fotosAusKatalog(k) {
   const out = {};
   k.produkte.forEach(p => {
@@ -167,4 +154,4 @@ function fotosAusKatalog(k) {
   });
   return out;
 }
-const katalogProdukt = v => KATALOG ? KATALOG.produkte.find(p => p.name === v) : null;
+const katalogProdukt = v => (KATALOG || KATALOG_NOTFALL).produkte.find(p => p.name === v) || null;

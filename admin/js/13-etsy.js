@@ -24,8 +24,6 @@ let etsyMeldung = '';                                    // letzte Fehlermeldung
   history.replaceState(null, '', location.pathname + '#einstellungen');
 })();
 
-const etsyFehlerText = e => (e.daten && e.daten.text) || apiFehlerText(e);
-
 // Stand vom Apps Script übernehmen (ping oder Antwort von etsyCode/etsyTrennen)
 function etsyStandSetzen(r) {
   etsyKonten = (r && r.etsyKonten) || (r && r.konten) || (r && r.etsy ? [{ konto: '1', status: r.etsy, shop: '' }] : []);
@@ -85,7 +83,7 @@ async function etsyVerbindenKlick(konto) {
     const r = await schnittstelle('etsyStart', { konto: konto || '1' });
     if (!/^https:\/\/www\.etsy\.com\/oauth\/connect\?/.test(r.url || '')) throw new Error('unerwartete Adresse');
     location.href = r.url;                                // weiter zu Etsy; zurück kommt die Seite mit ?code=…
-  } catch (e) { showStatus(etsyFehlerText(e), 'error'); }
+  } catch (e) { showStatus(serverFehlerText(e), 'error'); }
 }
 
 // Nach der Anmeldung: einen gemerkten Code von Etsy einlösen
@@ -105,7 +103,7 @@ async function etsyRueckkehrEinloesen() {
     etsyKarteZeigen();
     showStatus('Etsy ist verbunden ✓' + (a.shopName ? ' (' + a.shopName + ')' : '') + ' Neue Etsy-Bestellungen kommen ab jetzt in die Tabelle.');
   } catch (e) {
-    etsyMeldung = etsyFehlerText(e);
+    etsyMeldung = serverFehlerText(e);
     showStatus(etsyMeldung, 'error');
     etsyPruefen();
   }
@@ -120,8 +118,8 @@ async function etsyHolen(still) {
     else if (!still) showStatus('Keine neuen Etsy-Bestellungen.');
     return r.neu || 0;
   } catch (e) {
-    if (e.message === 'etsy_anmeldung' || e.message === 'etsy_nicht_verbunden') { etsyMeldung = etsyFehlerText(e); etsyPruefen(); }
-    showStatus('Etsy: ' + etsyFehlerText(e), 'error');
+    if (e.message === 'etsy_anmeldung' || e.message === 'etsy_nicht_verbunden') { etsyMeldung = serverFehlerText(e); etsyPruefen(); }
+    showStatus('Etsy: ' + serverFehlerText(e), 'error');
     return 0;
   }
 }
@@ -138,7 +136,7 @@ async function etsyArtikelKlick() {
     showStatus(r.gesamt + ' Etsy-Artikel im Blatt „Etsy-Artikel“' + (r.neu ? ' (' + r.neu + ' neu)' : '')
       + (r.offen ? ', ' + r.offen + ' noch ohne Krone.' : ', alle zugeordnet ✓'));
   } catch (e) {
-    showStatus('Etsy: ' + etsyFehlerText(e), 'error');
+    showStatus('Etsy: ' + serverFehlerText(e), 'error');
   }
 }
 
@@ -150,7 +148,7 @@ async function etsyTrennenKlick(konto) {
     if (r.konten) etsyStandSetzen(r); else etsyStand = r.etsy || 'eingerichtet';
     showStatus('Etsy ist getrennt.');
   }
-  catch (e) { showStatus(etsyFehlerText(e), 'error'); }
+  catch (e) { showStatus(serverFehlerText(e), 'error'); }
   etsyKarteZeigen();
 }
 

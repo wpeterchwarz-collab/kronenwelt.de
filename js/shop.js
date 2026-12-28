@@ -19,6 +19,9 @@ function esc(t) {
   return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+// Betrag mit Euro-Zeichen: 12.5 → „12,50 €“
+function fmtEuro(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
+
 // Preis eines Warenkorb-Artikels immer aus der Preisliste berechnen – nie dem gespeicherten Wert trauen
 function priceFor(item) {
   const m = /^(.+?) \+ (\d+) Pets$/.exec(item.size || '');
@@ -97,16 +100,15 @@ function renderCart() {
         <div class="cart-item-name">${esc(item.variant)}</div>
         <div class="cart-item-meta">${esc(item.color)} · ${esc(item.size)}</div>
         ${itemPers(item) ? `<div class="cart-item-personalisierung">${esc(itemPers(item))}</div>` : `<div class="cart-item-meta">Ohne Namen</div>`}
-        <div class="cart-item-price">${item.price.toFixed(2).replace('.', ',')} €</div>
+        <div class="cart-item-price">${fmtEuro(item.price)}</div>
       </div>
       <button class="cart-item-del" onclick="removeFromCart(${idx})" aria-label="Entfernen">&#x2715;</button>
     `;
     container.appendChild(div);
   });
 
-  const fmt = v => v.toFixed(2).replace('.', ',') + ' €';
-  document.getElementById('cartSubtotal').textContent = fmt(total);
-  document.getElementById('cartTotal').textContent    = fmt(total);
+  document.getElementById('cartSubtotal').textContent = fmtEuro(total);
+  document.getElementById('cartTotal').textContent    = fmtEuro(total);
   // Pflichtinfo vor der Bestellung: kein Widerruf bei personalisierten Kronen
   const legal = document.getElementById('cartLegal');
   if (legal) legal.innerHTML = cart.some(i => i.name)
@@ -163,12 +165,12 @@ function buildCartSummaryHTML(total) {
     `<div style="padding:4px 0;border-bottom:0.5px solid #e8ddd4;font-size:12px">
       <strong>${esc(i.variant)}</strong> · ${esc(i.color)} · ${esc(i.size)}
       ${itemPers(i) ? `· <span style="color:#729599;letter-spacing:2px">${esc(itemPers(i))}</span>` : '· ohne Namen'}
-      <span style="float:right;font-weight:700">${i.price.toFixed(2).replace('.', ',')} €</span>
+      <span style="float:right;font-weight:700">${fmtEuro(i.price)}</span>
     </div>`
   ).join('') +
   `<div style="padding:8px 0 2px;font-size:13px">
     Versand: <strong style="color:#4d6d71">Kostenlos</strong>
-    <span style="float:right;font-size:16px;font-weight:700;color:#729599">${total.toFixed(2).replace('.', ',')} €</span>
+    <span style="float:right;font-size:16px;font-weight:700;color:#729599">${fmtEuro(total)}</span>
   </div>`;
 }
 
@@ -216,7 +218,6 @@ function clearCartAfterPayment() {
 }
 
 // Danke-Fenster
-const dankeEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Datum in n Werktagen (Mo–Fr)
 function inWerktagen(n, ab = new Date()) {
   const d = new Date(ab);
@@ -232,12 +233,12 @@ function dankeZeigen(vorname, email, artikel, summe) {
   const namen = artikel.map(i => itemPers(i)).filter(Boolean);
   $('dankeTitel').textContent = vorname ? 'Danke für deine Bestellung, ' + vorname + '!' : 'Danke für deine Bestellung!';
   $('dankeText').innerHTML = 'Deine Zahlung ist bei PayPal eingegangen. Die Bestätigung mit allen Details schicken wir an <b>'
-    + dankeEsc(email || 'deine E-Mail-Adresse') + '</b>.';
+    + esc(email || 'deine E-Mail-Adresse') + '</b>.';
   $('dankeDatum').textContent = tagKurz(new Date());
-  $('dankePositionen').innerHTML = artikel.map(i => `<div class="danke-pos"><div>${dankeEsc(i.variant)}
-      <small>${dankeEsc(i.color)} · ${dankeEsc(i.size)}${itemPers(i) ? ` · <em>${dankeEsc(itemPers(i))}</em>` : ''}</small></div>
-      <div>${typeof i.price === 'number' ? i.price.toFixed(2).replace('.', ',') + ' €' : ''}</div></div>`).join('');
-  $('dankeSumme').innerHTML = (typeof summe === 'number' ? summe.toFixed(2).replace('.', ',') + ' €' : '') + '<small>· PayPal</small>';
+  $('dankePositionen').innerHTML = artikel.map(i => `<div class="danke-pos"><div>${esc(i.variant)}
+      <small>${esc(i.color)} · ${esc(i.size)}${itemPers(i) ? ` · <em>${esc(itemPers(i))}</em>` : ''}</small></div>
+      <div>${typeof i.price === 'number' ? fmtEuro(i.price) : ''}</div></div>`).join('');
+  $('dankeSumme').innerHTML = (typeof summe === 'number' ? fmtEuro(summe) : '') + '<small>· PayPal</small>';
   const n = artikel.length;
   $('dankeSchritt1').textContent = (n > 1 ? 'Sara fertigt deine ' + n + ' Kronen jetzt von Hand' : 'Sara fertigt deine Krone jetzt von Hand')
     + (namen.length ? ', mit ' + namen.map(x => '„' + x + '“').join(' und ') + '.' : '.');
@@ -970,7 +971,7 @@ function updatePreview() {
     else { pnt.textContent = nameAllowed() ? state.name : 'ohne Namensaufdruck'; pnt.classList.toggle('off', !nameAllowed()); }
   }
   const tp  = el('totP');
-  if (tp) tp.textContent = currentPrice().toFixed(2).replace('.', ',') + ' €';
+  if (tp) tp.textContent = fmtEuro(currentPrice());
 
   updatePreviewImage();
 }
@@ -1024,9 +1025,6 @@ function toggleLike(btn) {
 }
 
 /* ---- 5b. GALERIE AUS galerie.json RENDERN ---- */
-function kgEsc(t) {
-  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
 function kgCard(d, size) {
   const datei = String(d.datei || '').trim();
   const name  = String(d.name  || '').trim();
@@ -1037,18 +1035,18 @@ function kgCard(d, size) {
   const src   = CL + CLV + encodeURIComponent(datei) + '.jpg';
   const srcLc = CL + CLV + encodeURIComponent(datei.toLowerCase()) + '.jpg';
   const badgeHtml = badge
-    ? '<div class="kg-badge ' + (d.featured ? 'kg-badge-gold' : 'kg-badge-new') + '">' + kgEsc(badge) + '</div>'
+    ? '<div class="kg-badge ' + (d.featured ? 'kg-badge-gold' : 'kg-badge-new') + '">' + esc(badge) + '</div>'
     : '';
   const el = document.createElement('div');
   el.className = 'kg-card' + (d.featured ? ' kg-card-feat' : '');
   el.innerHTML =
     '<div class="kg-img ' + size + '" style="background:#f8f6f3">' + badgeHtml +
-      '<img alt="' + kgEsc(name) + '" style="width:100%;height:100%" loading="lazy">' +
+      '<img alt="' + esc(name) + '" style="width:100%;height:100%" loading="lazy">' +
     '</div>' +
     '<div class="kg-body">' +
-      '<div class="kg-dog-name">' + kgEsc(name) + '</div>' +
-      (rasse ? '<div class="kg-meta">' + kgEsc(rasse) + '</div>' : '') +
-      (krone ? '<div class="kg-crown-tag">' + kgEsc(krone) + '</div>' : '') +
+      '<div class="kg-dog-name">' + esc(name) + '</div>' +
+      (rasse ? '<div class="kg-meta">' + esc(rasse) + '</div>' : '') +
+      (krone ? '<div class="kg-crown-tag">' + esc(krone) + '</div>' : '') +
       '<div class="kg-like-row">' +
         '<button class="kg-like-btn" onclick="toggleLike(this)">' +
           '<svg viewBox="0 0 14 14" fill="none"><path d="M7 12S1 8 1 4.5A3 3 0 017 3a3 3 0 016 1.5C13 8 7 12 7 12z" stroke="#c05060" stroke-width="1.2" class="ho"/><path d="M7 12S1 8 1 4.5A3 3 0 017 3a3 3 0 016 1.5C13 8 7 12 7 12z" fill="#e07080" class="hf" style="display:none"/></svg>' +
@@ -1133,8 +1131,6 @@ function ckSave() {
   ckHide();
 }
 
-// Kompatibilität mit bestehenden Aufrufen
-function showCookieBanner() { ckOpen('main'); }
 function reopenCookieBanner() { ckOpen('settings'); }
 
 document.addEventListener('keydown', e => {
@@ -1184,7 +1180,6 @@ function abPreis(variant) {
   const v = Object.values(PRICES[variant] || {}).filter(x => typeof x === 'number');
   return v.length ? Math.min(...v) : null;
 }
-function fmtEuro(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
 function updateAbPreise() {
   document.querySelectorAll('.prod-card[data-variant]').forEach(c => {
     const a = abPreis(c.dataset.variant), el = c.querySelector('.prod-price');

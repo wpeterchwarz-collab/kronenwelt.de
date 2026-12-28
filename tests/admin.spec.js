@@ -126,6 +126,41 @@ test('Admin: Zahlenkronen zeigen die Endpreise für 3, 6 und 9 Pets', async ({ p
     .toHaveText((gross + 5).toFixed(2).replace('.', ',') + ' €');
 });
 
+// Einzelne Dateien bei GitHub ausfallen lassen und die Daten neu laden
+async function neuLadenOhne(page, dateien) {
+  await page.route(/api\.github\.com\/repos\/.*\/contents\//, (route, req) =>
+    req.method() === 'GET' && dateien.some(d => req.url().endsWith('/' + d)) ? route.fulfill({ status: 500, json: {} }) : route.fallback());
+  await page.reload();
+  await expect(page.locator('#adminScreen')).toBeVisible();
+}
+
+test('Admin: nicht geladene Galerie und Fotos werden beim Speichern nicht überschrieben', async ({ page }) => {
+  const gespeichert = [];
+  await openAdmin(page, gespeichert);
+  await neuLadenOhne(page, ['galerie.json', 'medien.json']);
+  await expect(page.locator('#statusText')).toHaveText('Nicht geladen: Galerie, Fotos & Videos. Bitte die Seite neu laden.');
+  await page.evaluate(() => saveGalerie());
+  await expect(page.locator('#statusText')).toContainText('konnten vorher nicht geladen werden');
+  await page.evaluate(() => medienSpeichern());
+  await expect(page.locator('#statusText')).toContainText('Fehler beim Speichern');
+  expect(gespeichert).toEqual([]);
+});
+
+test('Admin: Kronen sind schon vor dem Laden des Katalogs bekannt', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+  await page.goto('/admin.html');                      // nicht angemeldet: nichts geladen
+  expect(await page.evaluate(() => [KATALOG, kronenListe(), groessenFuer('Eiskönigin'), currentPrices['Pailletten'].Gross]))
+    .toEqual([null, KRONEN, ['Gross', 'Klein', 'Mini'], katalog.produkte.find(p => p.name === 'Pailletten').merkmale.groesse[0].preis]);
+});
+
+test('Admin: ohne Katalog von GitHub gilt der Katalog der Website', async ({ page }) => {
+  await openAdmin(page);
+  await neuLadenOhne(page, ['katalog.json']);
+  await expect(page.locator('#statusText')).toHaveText(/Daten geladen/);
+  await expect(page.locator('#price_Party_Gross')).toHaveValue(String(katalog.produkte.find(p => p.name === 'Party').merkmale.groesse.find(g => g.wert === 'Gross').preis));
+  expect(await page.evaluate(() => kronenListe())).toEqual(KRONEN);
+});
+
 test('Admin: Preise speichern ändert in katalog.json nur die Preise', async ({ page }) => {
   const gespeichert = [];
   await openAdmin(page, gespeichert);
