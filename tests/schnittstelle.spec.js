@@ -28,7 +28,7 @@ test.describe('Schnittstelle: Zugang', () => {
 
   test('ping meldet Version und Tabelle, unbekannte Aktion wird abgelehnt', async () => {
     const { post } = umgebung([]);
-    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.17', tabelle: 'Kronenwelt Bestellungen' });
+    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.16', tabelle: 'Kronenwelt Bestellungen' });
     expect(post({ aktion: 'loeschen', schluessel: S })).toEqual({ ok: false, fehler: 'unbekannte_aktion' });
   });
 });
@@ -136,8 +136,8 @@ test.describe('Schnittstelle: Lager', () => {
   test('leeres Lager: Blätter entstehen beim ersten Zugriff, Kisten kommen mit', async () => {
     const { post, blatt } = umgebung([BESTELLUNG]);
     const r = lager(post);
-    expect(r).toMatchObject({ ok: true, kisten: ['Markt & Webshop', 'Werkstatt'], werkstatt: 'Werkstatt', bestand: {}, mindest: {}, bewegungen: [] });
-    expect(r.kanalKiste).toMatchObject({ Webshop: 'Markt & Webshop', Markt: 'Markt & Webshop', Etsy: 'Markt & Webshop', Amazon: 'Markt & Webshop' });
+    expect(r).toMatchObject({ ok: true, kisten: ['Markt & Webshop', 'Etsy', 'Amazon', 'Werkstatt'], werkstatt: 'Werkstatt', bestand: {}, mindest: {}, bewegungen: [] });
+    expect(r.kanalKiste).toMatchObject({ Webshop: 'Markt & Webshop', Markt: 'Markt & Webshop', Etsy: 'Etsy' });
     expect(blatt('Lagerbewegungen')[0]).toEqual(['Datum', 'Uhrzeit', 'Artikelnr.', 'Artikel', 'Kiste', 'Menge', 'Grund', 'Bestellnr.', 'Notiz']);
     expect(lager(post).bewegungen).toEqual([]);                     // Lesen allein bucht nichts
   });
@@ -146,14 +146,14 @@ test.describe('Schnittstelle: Lager', () => {
     const { post, blatt } = umgebung([]);
     let r = post({ aktion: 'buchen', schluessel: S, buchungen: [
       { sku: S_PARTY, kiste: 'Werkstatt', menge: 5, grund: 'Genäht', artikel: 'Party · Rosa · Gross' },
-      { sku: S_GLITZER, kiste: 'Markt & Webshop', menge: 2, grund: 'Genäht' }] });
+      { sku: S_GLITZER, kiste: 'Etsy', menge: 2, grund: 'Genäht' }] });
     expect(r).toMatchObject({ ok: true, gebucht: 2 });
     post({ aktion: 'buchen', schluessel: S, buchungen: [
       { sku: S_PARTY, kiste: 'Werkstatt', menge: -3, grund: 'Umlagerung' },
       { sku: S_PARTY, kiste: 'Markt & Webshop', menge: 3, grund: 'Umlagerung' },
-      { sku: S_GLITZER, kiste: 'Markt & Webshop', menge: -1, grund: 'Ausgebucht', notiz: 'Geschenk' }] });
+      { sku: S_GLITZER, kiste: 'Etsy', menge: -1, grund: 'Ausgebucht', notiz: 'Geschenk' }] });
     r = lager(post);
-    expect(r.bestand).toEqual({ [S_PARTY]: { Werkstatt: 2, 'Markt & Webshop': 3 }, [S_GLITZER]: { 'Markt & Webshop': 1 } });
+    expect(r.bestand).toEqual({ [S_PARTY]: { Werkstatt: 2, 'Markt & Webshop': 3 }, [S_GLITZER]: { Etsy: 1 } });
     expect(r.bewegungen[0]).toMatchObject({ sku: S_GLITZER, menge: -1, grund: 'Ausgebucht', notiz: 'Geschenk', datum: '07.11.2026' });
     expect(blatt('Lagerbewegungen')).toHaveLength(6);
   });
@@ -161,37 +161,37 @@ test.describe('Schnittstelle: Lager', () => {
   test('ungültige Buchungen werden ganz abgelehnt, auch Verkauf/Storno von Hand', async () => {
     const { post } = umgebung([]);
     const falsch = [
-      { sku: 'party rosa', kiste: 'Markt & Webshop', menge: 1, grund: 'Genäht' },
+      { sku: 'party rosa', kiste: 'Etsy', menge: 1, grund: 'Genäht' },
       { sku: S_PARTY, kiste: 'Keller', menge: 1, grund: 'Genäht' },
-      { sku: S_PARTY, kiste: 'Markt & Webshop', menge: 1.5, grund: 'Genäht' },
-      { sku: S_PARTY, kiste: 'Markt & Webshop', menge: 0, grund: 'Genäht' },
-      { sku: S_PARTY, kiste: 'Markt & Webshop', menge: -1, grund: 'Verkauf' }];
+      { sku: S_PARTY, kiste: 'Etsy', menge: 1.5, grund: 'Genäht' },
+      { sku: S_PARTY, kiste: 'Etsy', menge: 0, grund: 'Genäht' },
+      { sku: S_PARTY, kiste: 'Etsy', menge: -1, grund: 'Verkauf' }];
     for (const b of falsch) {
-      expect(post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_GLITZER, kiste: 'Markt & Webshop', menge: 1, grund: 'Genäht' }, b] }).fehler).toBe('ungueltige_buchung');
+      expect(post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_GLITZER, kiste: 'Etsy', menge: 1, grund: 'Genäht' }, b] }).fehler).toBe('ungueltige_buchung');
     }
     expect(lager(post).bewegungen).toEqual([]);
-    expect(post({ aktion: 'buchen', schluessel: 'FALSCH', buchungen: [{ sku: S_PARTY, kiste: 'Markt & Webshop', menge: 1, grund: 'Genäht' }] }).fehler).toBe('nicht_erlaubt');
+    expect(post({ aktion: 'buchen', schluessel: 'FALSCH', buchungen: [{ sku: S_PARTY, kiste: 'Etsy', menge: 1, grund: 'Genäht' }] }).fehler).toBe('nicht_erlaubt');
   });
 
   test('Inventur bucht nur den Unterschied zur Zählung', async () => {
     const { post } = umgebung([]);
-    post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_PARTY, kiste: 'Markt & Webshop', menge: 4, grund: 'Genäht' }] });
-    const r = post({ aktion: 'inventur', schluessel: S, kiste: 'Markt & Webshop', zaehlung: { [S_PARTY]: 3, [S_GLITZER]: 2, 'KR-UNI-BLAU-KL': 0 } });
+    post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_PARTY, kiste: 'Etsy', menge: 4, grund: 'Genäht' }] });
+    const r = post({ aktion: 'inventur', schluessel: S, kiste: 'Etsy', zaehlung: { [S_PARTY]: 3, [S_GLITZER]: 2, 'KR-UNI-BLAU-KL': 0 } });
     expect(r).toMatchObject({ ok: true, korrigiert: 2 });
-    expect(r.bestand[S_PARTY]['Markt & Webshop']).toBe(3);
-    expect(r.bestand[S_GLITZER]['Markt & Webshop']).toBe(2);
+    expect(r.bestand[S_PARTY].Etsy).toBe(3);
+    expect(r.bestand[S_GLITZER].Etsy).toBe(2);
     expect(r.bewegungen.filter(b => b.grund === 'Inventur').map(b => b.menge).sort()).toEqual([-1, 2]);
-    expect(post({ aktion: 'inventur', schluessel: S, kiste: 'Markt & Webshop', zaehlung: { [S_PARTY]: 3 } }).korrigiert).toBe(0);
-    expect(post({ aktion: 'inventur', schluessel: S, kiste: 'Markt & Webshop', zaehlung: { [S_PARTY]: -1 } }).fehler).toBe('ungueltige_zaehlung');
+    expect(post({ aktion: 'inventur', schluessel: S, kiste: 'Etsy', zaehlung: { [S_PARTY]: 3 } }).korrigiert).toBe(0);
+    expect(post({ aktion: 'inventur', schluessel: S, kiste: 'Etsy', zaehlung: { [S_PARTY]: -1 } }).fehler).toBe('ungueltige_zaehlung');
     expect(post({ aktion: 'inventur', schluessel: S, kiste: 'Dachboden', zaehlung: { [S_PARTY]: 1 } }).fehler).toBe('ungueltige_kiste');
   });
 
   test('Mindestbestand je Kiste setzen, ändern und mit 0 entfernen', async () => {
     const { post } = umgebung([]);
     post({ aktion: 'mindest', schluessel: S, kiste: 'Markt & Webshop', werte: { [S_PARTY]: 2, [S_GLITZER]: 1 } });
-    post({ aktion: 'mindest', schluessel: S, kiste: 'Werkstatt', werte: { [S_PARTY]: 1 } });
+    post({ aktion: 'mindest', schluessel: S, kiste: 'Etsy', werte: { [S_PARTY]: 1 } });
     let r = post({ aktion: 'mindest', schluessel: S, kiste: 'Markt & Webshop', werte: { [S_PARTY]: 3, [S_GLITZER]: 0 } });
-    expect(r.mindest).toEqual({ [S_PARTY]: { 'Markt & Webshop': 3, Werkstatt: 1 } });
+    expect(r.mindest).toEqual({ [S_PARTY]: { 'Markt & Webshop': 3, Etsy: 1 } });
   });
 });
 
@@ -231,12 +231,12 @@ test.describe('Schnittstelle: Verkäufe buchen das Lager ab', () => {
     const { post, daten } = umgebung([]);
     const pos = [{ variante: 'Party', farbe: 'Rosa', groesse: 'Gross', sku: S_PARTY }];
     post({ aktion: 'anlegen', schluessel: S, kanal: 'Etsy', positionen: pos, preis: 15, kunde: 'A' });
-    expect(bestand(post, S_PARTY, 'Markt & Webshop')).toBe(-1);
+    expect(bestand(post, S_PARTY, 'Etsy')).toBe(-1);
     post({ aktion: 'anlegen', schluessel: S, kanal: 'Markt', kiste: 'Werkstatt', positionen: pos, preis: 15 });
     expect(bestand(post, S_PARTY, 'Werkstatt')).toBe(-1);
     const r = post({ aktion: 'anlegen', schluessel: S, kanal: 'Amazon', kiste: '', positionen: pos, preis: 15, kunde: 'B' });
     expect(r.bestellung).toMatchObject({ kiste: 'nicht vom Lager', artikel: S_PARTY });
-    expect(bestand(post, S_PARTY, 'Markt & Webshop')).toBe(-1);                 // unverändert
+    expect(lager(post).bestand[S_PARTY].Amazon).toBeUndefined();
     const ohne = post({ aktion: 'anlegen', schluessel: S, kanal: 'Etsy', positionen: [{ variante: 'Party', sku: 'quatsch<' }], preis: 15, kunde: 'C' });
     expect(ohne.bestellung.artikel).toBe('');
     expect(daten.length).toBe(5);
@@ -249,7 +249,7 @@ test.describe('Schnittstelle: Verkäufe buchen das Lager ab', () => {
     const r = post({ aktion: 'anlegen', schluessel: S, kanal: 'Etsy', positionen: [{ variante: 'Party', sku: S_PARTY }], preis: 15, kunde: 'A' });
     expect(r).toMatchObject({ ok: true, lagerFehler: true });
     expect(daten).toHaveLength(3);
-    expect(post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_PARTY, kiste: 'Markt & Webshop', menge: 1, grund: 'Genäht' }] }).ok).toBe(false);
+    expect(post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_PARTY, kiste: 'Etsy', menge: 1, grund: 'Genäht' }] }).ok).toBe(false);
   });
 });
 
@@ -257,15 +257,15 @@ test.describe('Schnittstelle: Lager – Grenzfälle', () => {
   test('ungültiger Mindestbestand wird abgelehnt, nichts wird gespeichert', async () => {
     const { post } = umgebung([]);
     for (const n of [-1, 1.5, 'viel', 1000]) {
-      expect(post({ aktion: 'mindest', schluessel: S, kiste: 'Markt & Webshop', werte: { [S_PARTY]: 2, [S_GLITZER]: n } }).fehler).toBe('ungueltiger_mindestbestand');
+      expect(post({ aktion: 'mindest', schluessel: S, kiste: 'Etsy', werte: { [S_PARTY]: 2, [S_GLITZER]: n } }).fehler).toBe('ungueltiger_mindestbestand');
     }
-    expect(post({ aktion: 'mindest', schluessel: S, kiste: 'Markt & Webshop', werte: { 'kaputt<': 1 } }).fehler).toBe('ungueltiger_mindestbestand');
+    expect(post({ aktion: 'mindest', schluessel: S, kiste: 'Etsy', werte: { 'kaputt<': 1 } }).fehler).toBe('ungueltiger_mindestbestand');
     expect(lager(post).mindest).toEqual({});
   });
 
   test('zu viele Buchungen auf einmal werden abgelehnt', async () => {
     const { post } = umgebung([]);
-    const viele = Array.from({ length: 301 }, () => ({ sku: S_PARTY, kiste: 'Markt & Webshop', menge: 1, grund: 'Genäht' }));
+    const viele = Array.from({ length: 301 }, () => ({ sku: S_PARTY, kiste: 'Etsy', menge: 1, grund: 'Genäht' }));
     expect(post({ aktion: 'buchen', schluessel: S, buchungen: viele }).fehler).toBe('ungueltige_buchung');
     expect(post({ aktion: 'buchen', schluessel: S, buchungen: [] }).fehler).toBe('ungueltige_buchung');
     expect(lager(post).bewegungen).toEqual([]);
@@ -289,52 +289,11 @@ test.describe('Schnittstelle: Lager – Grenzfälle', () => {
 
   test('Bezeichnung und Notiz landen lesbar im Blatt „Lagerbewegungen“', async () => {
     const { post, blatt } = umgebung([]);
-    post({ aktion: 'inventur', schluessel: S, kiste: 'Markt & Webshop', zaehlung: { [S_PARTY]: 2 }, artikel: { [S_PARTY]: 'Party · Rosa · Gross' }, notiz: 'Jahresinventur' });
+    post({ aktion: 'inventur', schluessel: S, kiste: 'Etsy', zaehlung: { [S_PARTY]: 2 }, artikel: { [S_PARTY]: 'Party · Rosa · Gross' }, notiz: 'Jahresinventur' });
     const kopf = blatt('Lagerbewegungen')[0], z = blatt('Lagerbewegungen')[1];
     const w = n => z[kopf.indexOf(n)];
     expect([w('Artikelnr.'), w('Artikel'), w('Kiste'), w('Menge'), w('Grund'), w('Notiz'), w('Datum')])
-      .toEqual([S_PARTY, 'Party · Rosa · Gross', 'Markt & Webshop', 2, 'Inventur', 'Jahresinventur', '07.11.2026']);
-  });
-});
-
-test.describe('Schnittstelle: geschlossene Kisten Etsy und Amazon', () => {
-  const KOPF = ['Datum', 'Uhrzeit', 'Artikelnr.', 'Artikel', 'Kiste', 'Menge', 'Grund', 'Bestellnr.', 'Notiz'];
-  const M = 'Markt & Webshop';
-  // Bestellung und Lagerstand aus der Zeit mit eigener Etsy-Kiste
-  const alt = () => {
-    const u = umgebung([], 'GEHEIM123', { blaetter: {
-      Lagerbewegungen: [KOPF, ['01.11.2026', '10:00', S_PARTY, '', 'Etsy', 4, 'Genäht', '', ''], ['01.11.2026', '10:00', S_GLITZER, '', 'Amazon', 2, 'Genäht', '', ''],
-        ['02.11.2026', '10:00', S_PARTY, '', M, 5, 'Inventur', '', '']],
-      Mindestbestand: [['Artikelnr.', 'Kiste', 'Mindestbestand'], [S_PARTY, 'Etsy', 3], [S_PARTY, M, 1]] } });
-    const nr = u.post({ aktion: 'anlegen', schluessel: S, kanal: 'Etsy', kiste: '', positionen: [{ variante: 'Party', sku: S_PARTY }], preis: 15, kunde: 'A' }).bestellung.nr;
-    const zeile = u.daten.at(-1); zeile[spalte(u.daten, 'Kiste')] = 'Etsy';
-    u.blatt('Lagerbewegungen').push(['01.11.2026', '11:00', S_PARTY, '', 'Etsy', -1, 'Verkauf', nr, '']);
-    return Object.assign(u, { nr });
-  };
-
-  test('alter Bestand und Mindestbestand zählen nicht mehr mit, die Zeilen bleiben stehen', async () => {
-    const { post, blatt } = alt();
-    expect(lager(post)).toMatchObject({ bestand: { [S_PARTY]: { [M]: 5 } }, mindest: { [S_PARTY]: { [M]: 1 } } });
-    expect(lager(post).bestand).toEqual({ [S_PARTY]: { [M]: 5 } });
-    expect(blatt('Lagerbewegungen')).toHaveLength(5);
-  });
-
-  test('alte Etsy-Bestellung: Versand bucht nichts, Storno kommt genau einmal nach „Markt & Webshop“', async () => {
-    const { post, nr } = alt();
-    post({ aktion: 'status', schluessel: S, nr, status: 'In Arbeit' });
-    expect(bestand(post, S_PARTY, M)).toBe(5);
-    post({ aktion: 'status', schluessel: S, nr, status: 'Storniert' });
-    post({ aktion: 'status', schluessel: S, nr, status: 'Storniert' });
-    expect(bestand(post, S_PARTY, M)).toBe(6);
-    post({ aktion: 'status', schluessel: S, nr, status: 'Neu' });
-    expect(bestand(post, S_PARTY, M)).toBe(5);
-  });
-
-  test('noch offene alte Admin-Seite: Verkauf aus „Amazon“ geht nach „Markt & Webshop“, Zählen dort nicht mehr', async () => {
-    const { post } = umgebung([]);
-    expect(post({ aktion: 'anlegen', schluessel: S, kanal: 'Amazon', kiste: 'Amazon', positionen: [{ variante: 'Party', sku: S_PARTY }], preis: 15, kunde: 'A' }).bestellung.kiste).toBe(M);
-    expect(bestand(post, S_PARTY, M)).toBe(-1);
-    expect(post({ aktion: 'inventur', schluessel: S, kiste: 'Etsy', zaehlung: { [S_PARTY]: 1 } }).fehler).toBe('ungueltige_kiste');
+      .toEqual([S_PARTY, 'Party · Rosa · Gross', 'Etsy', 2, 'Inventur', 'Jahresinventur', '07.11.2026']);
   });
 });
 
@@ -677,7 +636,7 @@ test.describe('Schnittstelle: Verkauf über Etsy/Amazon in einem Schritt', () =>
     expect(r.bestellung).toMatchObject({ status: 'Versendet', kanal: 'Amazon', plattformNr: '302-1234567-1234567', sendungsnummer: '003404341234567890',
       versendetAm: '07.11.2026', seriennummern: 'MK-2026-310', rechnungsnr: 'RE-7' });
     expect(serien[3].slice(0, 3)).toEqual(['MK-2026-310', 'amazon', 'Party, Rosa, Mini, ELLY']);
-    expect(post({ aktion: 'lager', schluessel: S }).bestand['KR-PARTY-ROSA-MI']).toEqual({ 'Markt & Webshop': -1 });
+    expect(post({ aktion: 'lager', schluessel: S }).bestand['KR-PARTY-ROSA-MI']).toEqual({ Amazon: -1 });
     expect(mails).toHaveLength(0);
   });
 
@@ -903,17 +862,17 @@ test.describe('Schnittstelle: Etsy (ab 1.9)', () => {
     expect(u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0].adresse).toBe('Scheidtstraße 62, 42369 Wuppertal');
   });
 
-  test('mit unserer Artikelnummer als SKU: Krone aus dem Katalog, Lager aus „Markt & Webshop“ abgebucht', async () => {
+  test('mit unserer Artikelnummer als SKU: Krone aus dem Katalog, Lager aus der Etsy-Kiste abgebucht', async () => {
     const t = { title: 'Egal', quantity: 2, sku: 'KR-PARTY-ROSA-GR', variations: [{ formatted_name: 'Personalization', formatted_value: 'LUNA' }] };
     const u = umgebung([], S, { etsy: { receipts: [receipt(222, { transactions: [t], grandtotal: { amount: 3000, divisor: 100 } })] } });
     verbinden(u); etsyAb(u);
     u.post({ aktion: 'etsyAbruf', schluessel: S });
     const b = u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0];
     expect(b).toMatchObject({ variante: 'Party, Party', farbe: 'Rosa mit Punkten, Rosa mit Punkten', groesse: 'Gross, Gross',
-      personalisierung: 'LUNA | LUNA', artikel: 'KR-PARTY-ROSA-GR, KR-PARTY-ROSA-GR', kiste: 'Markt & Webshop', preis: 30, notiz: '' });
+      personalisierung: 'LUNA | LUNA', artikel: 'KR-PARTY-ROSA-GR, KR-PARTY-ROSA-GR', kiste: 'Etsy', preis: 30, notiz: '' });
     const lager = u.blatt('Lagerbewegungen');
     const z = lager.find(x => x.includes('KR-PARTY-ROSA-GR'));
-    expect(z[lager[0].indexOf('Kiste')]).toBe('Markt & Webshop');
+    expect(z[lager[0].indexOf('Kiste')]).toBe('Etsy');
     expect(z[lager[0].indexOf('Menge')]).toBe(-2);
   });
 
@@ -1015,14 +974,14 @@ test.describe('Schnittstelle: Etsy (ab 1.9)', () => {
     expect(b.filter(x => x[0] === '14').length).toBe(1);
   });
 
-  test('Bestellung zu einem zugeordneten Etsy-Artikel: Krone aus dem Katalog, Lager aus „Markt & Webshop“', async () => {
+  test('Bestellung zu einem zugeordneten Etsy-Artikel: Krone aus dem Katalog, Lager aus der Etsy-Kiste', async () => {
     const t = position(11, KRONE + 'berry', [{ formatted_name: 'Größe', formatted_value: 'Extra mini' }, { formatted_name: 'Personalisierung', formatted_value: 'BELLO' }]);
     const u = umgebung([], S, { etsy: { listings: LISTE, receipts: [receipt(501, { transactions: [t] })] } });
     verbinden(u); etsyAb(u);
     u.post({ aktion: 'etsyArtikel', schluessel: S });
     u.post({ aktion: 'etsyAbruf', schluessel: S });
     expect(u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0]).toMatchObject({ variante: 'Einfarbig', farbe: 'Berry',
-      groesse: 'Extra Mini', personalisierung: 'BELLO', artikel: 'KR-UNI-BERRY-XM', kiste: 'Markt & Webshop', notiz: '' });
+      groesse: 'Extra Mini', personalisierung: 'BELLO', artikel: 'KR-UNI-BERRY-XM', kiste: 'Etsy', notiz: '' });
     const lager = u.blatt('Lagerbewegungen');
     expect(lager.find(x => x.includes('KR-UNI-BERRY-XM'))[lager[0].indexOf('Menge')]).toBe(-1);
   });
@@ -1035,7 +994,7 @@ test.describe('Schnittstelle: Etsy (ab 1.9)', () => {
     u.post({ aktion: 'etsyArtikel', schluessel: S });
     u.post({ aktion: 'etsyAbruf', schluessel: S });
     const b = u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0];
-    expect(b).toMatchObject({ variante: 'Edel & Wild, Zahlenkrone Leo', farbe: 'Leopard, Schwarz / Zahlen gold', groesse: 'Klein, Gross + 6 Pet', kiste: 'Markt & Webshop' });
+    expect(b).toMatchObject({ variante: 'Edel & Wild, Zahlenkrone Leo', farbe: 'Leopard, Schwarz / Zahlen gold', groesse: 'Klein, Gross + 6 Pet', kiste: 'Etsy' });
     expect(b.artikel).toBe('KR-EDEL-LEOPARD-KL, ' + b.artikel.split(', ')[1]);
     expect(b.artikel.split(', ')[1]).toMatch(/^KR-[A-Z]+-[A-Z]+-GR$/);
   });

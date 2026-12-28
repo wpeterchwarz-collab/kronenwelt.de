@@ -14,9 +14,6 @@
    3) Lager: Jede Bewegung (genäht, verkauft, umgelagert, gezählt) ist eine Zeile im Blatt
       „Lagerbewegungen“. Der Bestand ist die Summe dieser Zeilen, je Artikelnummer und Kiste.
       Verkäufe und Stornos bucht die Schnittstelle selbst (über die Bestellnummer, nie doppelt).
-      Ab 1.17: nur noch ein Lager „Markt & Webshop“ (plus Werkstatt). Die Kisten „Etsy“ und „Amazon“ sind geschlossen:
-      Verkäufe dort buchen aus „Markt & Webshop“ ab, auch Stornos alter Bestellungen kommen dorthin zurück. Die alten
-      Zeilen bleiben im Blatt stehen, zählen aber nicht mehr mit (alles wurde vorher neu gezählt).
 
    4) Zahlung prüfen: Jede Shop-Bestellung bringt die PayPal-Nummer mit. Die Schnittstelle fragt bei
       PayPal nach, ob genau diese Zahlung abgeschlossen ist, und rechnet den Preis selbst aus katalog.json
@@ -73,7 +70,7 @@
    ============================================================ */
 
 const SHEET_NAME = 'Bestellungen';
-const SCHNITTSTELLE_VERSION = '1.17';
+const SCHNITTSTELLE_VERSION = '1.16';
 const SPALTEN = [
   'Datum', 'Uhrzeit', 'Bestellnr.',
   'Variante', 'Farbe', 'Grösse', 'Personalisierung',
@@ -84,12 +81,9 @@ const ZUSATZ_SPALTEN = ['Status', 'Kanal', 'Sendungsnummer', 'Versendet am', 'No
 const STATUS = ['Neu', 'In Arbeit', 'Versendet', 'Übergeben', 'Storniert'];
 
 // Lager: Kisten und aus welcher Kiste jeder Kanal verkauft. Neue Kiste = ein Eintrag hier.
-const KISTEN = ['Markt & Webshop', 'Werkstatt'];
+const KISTEN = ['Markt & Webshop', 'Etsy', 'Amazon', 'Werkstatt'];
 const WERKSTATT = 'Werkstatt';                         // Vorrat zum Nachfüllen der anderen Kisten
-const KANAL_KISTE = { 'Webshop': 'Markt & Webshop', 'Markt': 'Markt & Webshop', 'Instagram': 'Markt & Webshop', 'Spende': 'Markt & Webshop', 'Etsy': 'Markt & Webshop', 'Amazon': 'Markt & Webshop' };
-// Geschlossene Kisten → Kiste, die sie ersetzt. Ihre alten Bewegungen bleiben im Blatt, zählen aber nicht mehr zum Bestand.
-const GESCHLOSSENE_KISTEN = { 'Etsy': 'Markt & Webshop', 'Amazon': 'Markt & Webshop' };
-function kisteHeute(k) { return GESCHLOSSENE_KISTEN[k] || k; }
+const KANAL_KISTE = { 'Webshop': 'Markt & Webshop', 'Markt': 'Markt & Webshop', 'Instagram': 'Markt & Webshop', 'Spende': 'Markt & Webshop', 'Etsy': 'Etsy', 'Amazon': 'Amazon' };
 const OHNE_LAGER = 'nicht vom Lager';
 const LAGER_BLATT = 'Lagerbewegungen';
 const LAGER_SPALTEN = ['Datum', 'Uhrzeit', 'Artikelnr.', 'Artikel', 'Kiste', 'Menge', 'Grund', 'Bestellnr.', 'Notiz'];
@@ -398,7 +392,7 @@ function anlegen(data) {
   const preis = kanal === 'Spende' ? 0 : Number(data.preis);   // Spende = verschenkt/gesponsert: kein Umsatz
   if (!(preis >= 0)) throw fehler('ungueltiger_preis', 'Preis prüfen');
   // Aus welcher Kiste? Ohne Angabe die Kiste des Kanals; „nicht vom Lager“ = auf Bestellung genäht
-  const kiste = data.kiste === undefined ? (KANAL_KISTE[kanal] || '') : KISTEN.indexOf(kisteHeute(data.kiste)) >= 0 ? kisteHeute(data.kiste) : OHNE_LAGER;
+  const kiste = data.kiste === undefined ? (KANAL_KISTE[kanal] || '') : KISTEN.indexOf(data.kiste) >= 0 ? data.kiste : OHNE_LAGER;
   // „Schon verschickt“ (Etsy/Amazon) bzw. „schon übergeben“ (Markt): alles in einem Schritt. Erst prüfen, dann anlegen.
   const direkt = data.direkt === true;
   const sendung = kanal === 'Markt' ? '' : String(data.sendungsnummer || '').replace(/\s+/g, '').toUpperCase();   // Markt: keine Sendung
@@ -485,11 +479,10 @@ function bewegungenLesen() {
 }
 
 
-// { sku: { kiste: menge } }, ohne geschlossene Kisten
+// { sku: { kiste: menge } }
 function bestandAus(bewegungen) {
   const b = {};
   bewegungen.forEach(function (x) {
-    if (GESCHLOSSENE_KISTEN[x.kiste]) return;
     b[x.sku] = b[x.sku] || {};
     b[x.sku][x.kiste] = (b[x.sku][x.kiste] || 0) + x.menge;
   });
@@ -500,7 +493,7 @@ function mindestLesen() {
   const m = {};
   zeilenLesen(lagerBlatt(MINDEST_BLATT, MINDEST_SPALTEN)).zeilen.forEach(function (z) {
     const sku = String(z['Artikelnr.'] || '').trim(), kiste = String(z['Kiste'] || '').trim(), n = parseInt(z['Mindestbestand'], 10);
-    if (sku && kiste && n > 0 && !GESCHLOSSENE_KISTEN[kiste]) { m[sku] = m[sku] || {}; m[sku][kiste] = n; }
+    if (sku && kiste && n > 0) { m[sku] = m[sku] || {}; m[sku][kiste] = n; }
   });
   return m;
 }
@@ -523,7 +516,7 @@ function bewegungAnhaengen(sheet, kopf, b) {
 
 // Bucht für eine Bestellung genau so viel, dass das Lager zur Bestellung passt.
 // Soll: je Krone −1 aus der Kiste der Bestellung (storniert oder „nicht vom Lager“: 0).
-// Ist: alle Bewegungen mit dieser Bestellnummer. Geschlossene Kisten zählen dabei als die, die sie ersetzt. Mehrfaches Aufrufen bucht nie doppelt.
+// Ist: alle Bewegungen mit dieser Bestellnummer. Mehrfaches Aufrufen bucht nie doppelt.
 // Fehler im Lager dürfen nie eine Bestellung verhindern: dann nur protokollieren
 function lagerAbgleichSicher(nr, b) {
   try { return lagerAbgleich(nr, b); } catch (err) { Logger.log('Lager-Abgleich ' + nr + ': ' + err.message); return -1; }
@@ -534,21 +527,20 @@ function lagerAbgleich(nr, b) {
     const sheet = blatt(), kopf = kopfzeile(sheet);
     b = bestellungLesen(sheet, kopf, zeileFinden(sheet, kopf, null, nr));
   }
-  const kiste = kisteHeute(b.kiste);
   const skus = String(b.artikel || '').split(',').map(function (x) { return x.trim(); });
   const namen = positionenText(b);
   const soll = {}, text = {};
-  if (b.status !== 'Storniert' && KISTEN.indexOf(kiste) >= 0) {
+  if (b.status !== 'Storniert' && KISTEN.indexOf(b.kiste) >= 0) {
     skus.forEach(function (sku, i) {
       if (!skuOk(sku)) return;
-      const k = sku + '|' + kiste;
+      const k = sku + '|' + b.kiste;
       soll[k] = (soll[k] || 0) - 1;
       text[k] = namen.length === skus.length ? namen[i].replace(/ „.*“$/, '') : '';
     });
   }
   const lager = lagerBlatt(LAGER_BLATT, LAGER_SPALTEN);
   const ist = {};
-  bewegungenLesen().forEach(function (x) { if (x.nr === b.nr) { const k = x.sku + '|' + kisteHeute(x.kiste); ist[k] = (ist[k] || 0) + x.menge; } });
+  bewegungenLesen().forEach(function (x) { if (x.nr === b.nr) { const k = x.sku + '|' + x.kiste; ist[k] = (ist[k] || 0) + x.menge; } });
   const kopf = kopfzeile(lager);
   let gebucht = 0;
   Object.keys(soll).concat(Object.keys(ist)).forEach(function (k, i, alle) {
