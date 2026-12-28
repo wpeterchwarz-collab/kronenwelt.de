@@ -15,6 +15,7 @@ async function bezahlen(page, { tabelle = null } = {}) {
   const gesendet = [];
   await page.route(/script\.google\.com/, async route => {
     const body = JSON.parse(route.request().postData());
+    if (body.aktion === 'verfuegbar') return route.fallback();                  // Lagerabfrage ist keine Bestellung
     gesendet.push(body);
     if (tabelle === 'fehler') return route.abort();
     const antwort = tabelle === 'alt' ? { success: true, bestellnr: 'KW-ALT-001' } : tabelle ? tabelle.post(body) : {};
@@ -178,4 +179,96 @@ test('Zahlenkrone Leo: der Shop schickt die Krone ohne Pads ans Lager, die Beste
   expect(body.farbe).toBe(leo.merkmale.farbe[1].wert);
   const gk = katalog.merkmale.groesse.werte.find(x => x.wert === g.replace(/\s*\+.*$/, '')).kuerzel;
   expect(body.artikel).toBe(['KR', leo.kuerzel, 'BRAUN', gk].join('-'));
+});
+
+/* ---------------- Ausverkauft – auf Anfrage ---------------- */
+test.describe('Ausverkauft – auf Anfrage', () => {
+  const PARTY = katalog.produkte.find(p => p.name === 'Party'), DA = PARTY.merkmale.farbe[0].wert, WEG = PARTY.merkmale.farbe[1].wert;
+  const LAGERKOPF = ['Datum', 'Uhrzeit', 'Artikelnr.', 'Artikel', 'Kiste', 'Menge', 'Grund', 'Bestellnr.', 'Notiz'];
+  // Shop mit echter Schnittstelle: von der ersten Party-Krone (Groß) ist genau eine da, sonst nichts
+  const shopMitLager = async (page, antwort) => {
+    const t = umgebung([], 'GEHEIM123', { blaetter: { Lagerbewegungen: [LAGERKOPF, ['01.11.2026', '10:00', sku('Party', DA, 'Gross'), '', 'Markt & Webshop', 1, 'Genäht', '', '']] } });
+    await openShop(page);
+    t.fragen = 0;
+    await page.route(/script\.google\.com/, r => { t.fragen++; return r.fulfill({ json: antwort || t.post(JSON.parse(r.request().postData())), headers: { 'Access-Control-Allow-Origin': '*' } }); });
+    return t;
+  };
+  const waehlen = async (page, farbe) => {
+    await page.click('.chip[data-v="Party"]');
+    await page.click(`#colorChips [data-c="${farbe}"]`);
+    await page.click('.szcard[data-s="Gross"]');
+  };
+  const inDenKorb = async page => {
+    await page.fill('#nIn', 'MILA');
+    await page.click('.btn-add-cart');
+    await expect(page.locator('#cartPanel')).toHaveClass(/open/);
+  };
+
+  test('nicht da: kein Warenkorb-Knopf, Anfrage mit Krone, Farbe und Größe; da: alles wie gewohnt', async ({ page }) => {
+    const t = await shopMitLager(page);
+    expect(t.fragen).toBe(0);                                                   // erst fragen, wenn jemand auswählt
+    await waehlen(page, DA);
+    await expect(page.locator('.szcard[data-s="Klein"]')).toHaveClass(/weg/);
+    await expect(page.locator('.szcard[data-s="Gross"]')).not.toHaveClass(/weg/);
+    await expect(page.locator('#ausverkauft')).toBeHidden();
+    await expect(page.locator('.btn-add-cart')).toBeVisible();
+    await waehlen(page, WEG);
+    await expect(page.locator('#ausverkauft')).toContainText('Ausverkauft – auf Anfrage');
+    await expect(page.locator('.btn-add-cart')).toBeHidden();
+    const text = encodeURIComponent('Party, ' + WEG + ', Größe Gross');
+    expect(await page.locator('#anfrageWa').getAttribute('href')).toContain(text);
+    expect(await page.locator('#anfrageMail').getAttribute('href')).toContain(text);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await page.evaluate(() => { state.name = 'MILA'; addToCart(); });
+    expect(await page.evaluate(() => cart.length)).toBe(0);
+    expect(t.fragen).toBe(1);
+  });
+
+  test('das letzte Stück liegt im Warenkorb: ein zweites geht nicht, nach dem Entfernen wieder', async ({ page }) => {
+    await shopMitLager(page);
+    await waehlen(page, DA);
+    await expect(page.locator('.szcard[data-s="Klein"]')).toHaveClass(/weg/);
+    await inDenKorb(page);
+    await expect(page.locator('.cart-item-weg')).toHaveCount(0);
+    await expect(page.locator('#ausverkauftText')).toContainText('Mehr als in deinem Warenkorb liegt');
+    await page.click('.cart-item-del');
+    await page.evaluate(() => closeCart());
+    await expect(page.locator('.btn-add-cart')).toBeVisible();
+  });
+
+  test('inzwischen auf Etsy verkauft: an der Kasse gibt es keine Zahlung', async ({ page }) => {
+    const t = await shopMitLager(page);
+    await waehlen(page, DA);
+    await inDenKorb(page);
+    t.post({ aktion: 'anlegen', schluessel: 'GEHEIM123', kanal: 'Etsy', positionen: [{ variante: 'Party', sku: sku('Party', DA, 'Gross') }], preis: 15, kunde: 'A' });
+    let meldung = '';
+    page.once('dialog', d => { meldung = d.message(); d.accept(); });
+    await page.click('#cartCheckoutBtn');
+    await expect(page.locator('.cart-item-weg')).toHaveText('Ausverkauft – auf Anfrage');
+    expect(meldung).toContain('ausverkauft');
+    await expect(page.locator('#paypalModal')).toBeHidden();
+  });
+
+  test('ganzer Weg mit der letzten Krone: bezahlen klappt, danach ist sie ausverkauft', async ({ page }) => {
+    const t = await shopMitLager(page);
+    await waehlen(page, DA);
+    await inDenKorb(page);
+    await bezahlen(page, { tabelle: t });
+    await expect(page.locator('#dankeNrWert')).toHaveText(/^KW-/);
+    expect(t.post({ aktion: 'verfuegbar' })).toEqual({ ok: true, gezaehlt: true, lager: {} });
+    await page.click('.danke-knoepfe .haupt');
+    await waehlen(page, DA);
+    await expect(page.locator('#ausverkauft')).toBeVisible();
+  });
+
+  for (const [name, antwort] of [['alte Schnittstelle', { ok: false, fehler: 'nicht_erlaubt' }], ['noch nichts gezählt', { ok: true, gezaehlt: false, lager: {} }]]) {
+    test(name + ': alles bleibt bestellbar', async ({ page }) => {
+      const t = await shopMitLager(page, antwort);
+      await waehlen(page, WEG);
+      await expect.poll(() => t.fragen).toBe(1);
+      await inDenKorb(page);
+      await expect(page.locator('.cart-item')).toHaveCount(1);
+      await expect(page.locator('#ausverkauft')).toBeHidden();
+    });
+  }
 });

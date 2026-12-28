@@ -17,6 +17,8 @@
       Ab 1.17: nur noch ein Lager „Markt & Webshop“ (plus Werkstatt). Die Kisten „Etsy“ und „Amazon“ sind geschlossen:
       Verkäufe dort buchen aus „Markt & Webshop“ ab, auch Stornos alter Bestellungen kommen dorthin zurück. Die alten
       Zeilen bleiben im Blatt stehen, zählen aber nicht mehr mit (alles wurde vorher neu gezählt).
+      Ab 1.18: Der Shop fragt mit der Aktion „verfuegbar“ (ohne Schlüssel) nach, welche Kronen da sind. Ist eine Krone
+      nicht auf Lager, zeigt er „Ausverkauft – auf Anfrage“ statt „In den Warenkorb“.
 
    4) Zahlung prüfen: Jede Shop-Bestellung bringt die PayPal-Nummer mit. Die Schnittstelle fragt bei
       PayPal nach, ob genau diese Zahlung abgeschlossen ist, und rechnet den Preis selbst aus katalog.json
@@ -73,7 +75,7 @@
    ============================================================ */
 
 const SHEET_NAME = 'Bestellungen';
-const SCHNITTSTELLE_VERSION = '1.17';
+const SCHNITTSTELLE_VERSION = '1.18';
 const SPALTEN = [
   'Datum', 'Uhrzeit', 'Bestellnr.',
   'Variante', 'Farbe', 'Grösse', 'Personalisierung',
@@ -127,6 +129,7 @@ function doPost(e) {
   } catch (err) {
     return antwort({ success: false, error: 'Ungültige Anfrage' });
   }
+  if (data && data.aktion === 'verfuegbar') return antwort(verfuegbar());   // öffentlich, für den Shop
   // Anfragen der Admin-Seite haben ein Feld „aktion“
   if (data && data.aktion) return adminAnfrage(data);
   return bestellungSpeichern(data);
@@ -511,6 +514,27 @@ function lagerStand() {
     bestand: bestandAus(bew), mindest: mindestLesen(), bewegungen: bew.slice(-40).reverse() };
 }
 
+// Für den Shop: Artikelnummer → Stück auf Lager, höchstens 5 (die genaue Zahl geht niemanden etwas an).
+// Nur was da ist. „gezaehlt“ = es gibt überhaupt Lagerbuchungen; sonst zeigt der Shop alles wie bisher.
+const VERFUEGBAR_CACHE = 'verfuegbar';
+function verfuegbar() {
+  try {
+    const cache = CacheService.getScriptCache(), alt = cache.get(VERFUEGBAR_CACHE);
+    if (alt) return JSON.parse(alt);
+    const bestand = bestandAus(bewegungenLesen()), lager = {};
+    Object.keys(bestand).forEach(function (sku) {
+      const n = Object.keys(bestand[sku]).reduce(function (s, k) { return s + bestand[sku][k]; }, 0);
+      if (n > 0) lager[sku] = Math.min(n, 5);
+    });
+    const r = { ok: true, gezaehlt: Object.keys(bestand).length > 0, lager: lager };
+    cache.put(VERFUEGBAR_CACHE, JSON.stringify(r), 300);      // Buchungen löschen den Zwischenspeicher sofort
+    return r;
+  } catch (err) {
+    Logger.log('Verfügbarkeit: ' + err.message);
+    return { ok: false };
+  }
+}
+
 function bewegungAnhaengen(sheet, kopf, b) {
   const jetzt = new Date();
   zeileAnhaengenRoh(sheet, kopf, {
@@ -519,6 +543,7 @@ function bewegungAnhaengen(sheet, kopf, b) {
     'Artikelnr.': b.sku, 'Artikel': String(b.artikel || '').slice(0, 120), 'Kiste': b.kiste, 'Menge': b.menge,
     'Grund': b.grund, 'Bestellnr.': b.nr || '', 'Notiz': String(b.notiz || '').slice(0, 300)
   });
+  try { CacheService.getScriptCache().remove(VERFUEGBAR_CACHE); } catch (err) { Logger.log('Zwischenspeicher: ' + err.message); }
 }
 
 // Bucht für eine Bestellung genau so viel, dass das Lager zur Bestellung passt.

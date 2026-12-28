@@ -148,7 +148,7 @@ function umgebung(zeilen, schluessel = 'GEHEIM123', { kopf = KOPF, blaetter = {}
     UrlFetchApp: { fetch: fetchAttrappe },
     DriveApp: { getFoldersByName: n => iter(drive && drive.name === n ? [{ getId: () => 'PK-ORDNER-1234' }] : []),
       getFolderById: id => { if (!drive || id !== 'PK-ORDNER-1234') throw new Error('Kein Zugriff'); return ordnerAttrappe('Papierkram', drive.dateien || [], drive.unter || {}); } },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ text: t }) }) },
     LockService: { getScriptLock: () => ({ waitLock() { sperre.gehalten = true; sperre.anzahl++; }, releaseLock() { sperre.gehalten = false; } }) },
     MailApp: { sendEmail: m => mails.push(m), getRemainingDailyQuota: () => 100 },
