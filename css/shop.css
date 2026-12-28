@@ -973,6 +973,16 @@ button { cursor: pointer; font-family: inherit; }
   font-size: 15px; color: var(--brown); font-style: italic; margin-bottom: 3px;
 }
 .cart-item-meta { font-size: 12px; color: var(--brown3); line-height: 1.6; }
+.cart-item-weg { font-size: 12px; font-weight: 500; color: #a0342a; line-height: 1.6; }
+.ausverkauft { font-size: 14px; line-height: 1.5; background: #fbf1ea; border-left: 3px solid #d08a63; padding: 14px 16px; }
+.ausverkauft[hidden], .btn-add-cart[hidden], .btn-add-cart-hint[hidden] { display: none; }
+.ausverkauft b { font-size: 16px; font-weight: 500; color: #7a3d20; }
+.ausverkauft p { margin: 4px 0 12px; }
+.ausverkauft-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.ausverkauft-knoepfe a { flex: 1 1 180px; text-align: center; padding: 12px 14px; background: #4d6d71; color: #fff; text-decoration: none; }
+.ausverkauft-knoepfe a + a { background: #fff; color: #37494b; box-shadow: inset 0 0 0 1px #4d6d71; }
+.szcard.weg { opacity: .6; }
+.szcard.weg::after { content: 'ausverkauft'; display: block; font-size: 11px; color: #a0342a; }
 .cart-legal { font-size: 11px; line-height: 1.5; color: var(--brown3); text-align: center; margin-top: 8px; }
 .cart-legal a { color: inherit; text-decoration: underline; }
 .cart-legal:empty { display: none; }

@@ -28,7 +28,7 @@ test.describe('Schnittstelle: Zugang', () => {
 
   test('ping meldet Version und Tabelle, unbekannte Aktion wird abgelehnt', async () => {
     const { post } = umgebung([]);
-    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.17', tabelle: 'Kronenwelt Bestellungen' });
+    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.18', tabelle: 'Kronenwelt Bestellungen' });
     expect(post({ aktion: 'loeschen', schluessel: S })).toEqual({ ok: false, fehler: 'unbekannte_aktion' });
   });
 });
@@ -294,6 +294,19 @@ test.describe('Schnittstelle: Lager – Grenzfälle', () => {
     const w = n => z[kopf.indexOf(n)];
     expect([w('Artikelnr.'), w('Artikel'), w('Kiste'), w('Menge'), w('Grund'), w('Notiz'), w('Datum')])
       .toEqual([S_PARTY, 'Party · Rosa · Gross', 'Markt & Webshop', 2, 'Inventur', 'Jahresinventur', '07.11.2026']);
+  });
+});
+
+test.describe('Schnittstelle: Verfügbarkeit für den Shop (ab 1.18)', () => {
+  test('ohne Schlüssel: nur was da ist, höchstens 5, beide Kisten zusammen, nach jeder Buchung aktuell', async () => {
+    const { post } = umgebung([]);
+    const da = () => post({ aktion: 'verfuegbar' });
+    expect(da()).toEqual({ ok: true, gezaehlt: false, lager: {} });
+    post({ aktion: 'buchen', schluessel: S, buchungen: [{ sku: S_PARTY, kiste: 'Markt & Webshop', menge: 9, grund: 'Genäht' },
+      { sku: S_GLITZER, kiste: 'Werkstatt', menge: 1, grund: 'Genäht' }] });
+    expect(da()).toEqual({ ok: true, gezaehlt: true, lager: { [S_PARTY]: 5, [S_GLITZER]: 1 } });
+    post({ variante: 'Glitzer', farbe: 'Gold', groesse: 'Mini', preis: '15', artikel: S_GLITZER });
+    expect(da().lager).toEqual({ [S_PARTY]: 5 });                                // Verkauf aus „Markt & Webshop“, das Stück liegt in der Werkstatt
   });
 });
 

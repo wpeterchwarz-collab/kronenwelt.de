@@ -10,6 +10,7 @@
    ============================================================ */
 let cart = JSON.parse(sessionStorage.getItem('mkw_cart') || '[]');
 
+let LAGER = null, lagerAnfrage = null;        // LAGER: { Artikelnummer: Stück } oder null = unbekannt (dann ist alles bestellbar)
 function saveCart() {
   sessionStorage.setItem('mkw_cart', JSON.stringify(cart));
 }
@@ -50,6 +51,7 @@ function openCart() {
   document.getElementById('cartOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   renderCart();
+  ladeLager();
 }
 
 function closeCart() {
@@ -83,6 +85,7 @@ function renderCart() {
   // Artikel neu rendern
   container.querySelectorAll('.cart-item').forEach(e => e.remove());
   let total = 0;
+  const weg = ausverkauft(cart);
 
   cart.forEach((item, idx) => {
     total += item.price;
@@ -100,6 +103,7 @@ function renderCart() {
         <div class="cart-item-name">${esc(item.variant)}</div>
         <div class="cart-item-meta">${esc(item.color)} · ${esc(item.size)}</div>
         ${itemPers(item) ? `<div class="cart-item-personalisierung">${esc(itemPers(item))}</div>` : `<div class="cart-item-meta">Ohne Namen</div>`}
+        ${weg[idx] ? '<div class="cart-item-weg">Ausverkauft – auf Anfrage</div>' : ''}
         <div class="cart-item-price">${fmtEuro(item.price)}</div>
       </div>
       <button class="cart-item-del" onclick="removeFromCart(${idx})" aria-label="Entfernen">&#x2715;</button>
@@ -121,9 +125,11 @@ function removeFromCart(idx) {
   saveCart();
   updateCartBadge();
   renderCart();
+  updateVerfuegbar();
 }
 
 function addToCart() {
+  if (wahlAusverkauft()) { updateVerfuegbar(); return; }
   if (isZahl()) {
     if (state.numbers.length < state.pets) {
       alert(`Bitte wähle unter Schritt 4 noch ${state.pets - state.numbers.length} Zahl(en) für deine ${state.pets} Zahlenpets.`);
@@ -147,6 +153,7 @@ function addToCart() {
 
   saveCart();
   updateCartBadge();
+  setTimeout(updateVerfuegbar, 800);           // erst nach „Hinzugefügt!“: vielleicht war das die letzte
 
   // Kurzes visuelles Feedback
   const btn = document.querySelector('.btn-add-cart');
@@ -214,6 +221,7 @@ function saveToSheets(orderData, zahlung) {
 
 function clearCartAfterPayment() {
   cart = []; saveCart(); updateCartBadge();
+  LAGER = null; lagerAnfrage = null; updateVerfuegbar();       // Bestand hat sich geändert: beim nächsten Mal neu fragen
   try { renderCart(); closeCart(); } catch (e) { /* Warenkorb war nicht offen */ }
 }
 
@@ -266,8 +274,19 @@ function dankeSchliessen() {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('dankeFenster')?.classList.contains('offen')) dankeSchliessen(); });
 
-function startCartCheckout(method) {
+async function startCartCheckout(method) {
   if (cart.length === 0) return;
+  // Vor dem Bezahlen frisch nachsehen, ob alles noch da ist (höchstens 4 Sekunden warten)
+  const knopf = document.getElementById('cartCheckoutBtn');
+  if (knopf.disabled) return;
+  knopf.disabled = true;
+  await Promise.race([ladeLager(true), new Promise(ok => setTimeout(ok, 4000))]);
+  knopf.disabled = false;
+  if (ausverkauft(cart).some(Boolean)) {
+    renderCart();
+    alert('Eine Krone in deinem Warenkorb ist leider gerade ausverkauft. Bitte entferne sie, um zu bezahlen. Schreib uns gern, dann sagen wir dir, ob wir sie für dich nähen können.');
+    return;
+  }
   // Preise vor dem Bezahlen frisch aus der Preisliste berechnen
   if (repriceCart() > 0) { renderCart(); alert('Ein Artikel in deinem Warenkorb war nicht mehr verfügbar und wurde entfernt. Bitte prüfe deinen Warenkorb.'); return; }
   if (cart.length === 0) return;
@@ -538,6 +557,52 @@ function artikelnummer(name, farbe, groesse, fuerLager) {
     teile.push(kz);
   }
   return teile.join('-');
+}
+
+/* ---- LAGER: AUSVERKAUFT – AUF ANFRAGE ----
+   Die Tabelle sagt, welche Kronen da sind (Aktion „verfuegbar“). Was nicht da ist, kommt nicht in den Warenkorb,
+   sondern kann per WhatsApp oder E-Mail angefragt werden. Gefragt wird erst, wenn jemand Konfigurator oder Warenkorb
+   benutzt, und vor dem Bezahlen noch einmal. Keine Antwort oder alte Schnittstelle → alles ist bestellbar wie bisher. */
+function ladeLager(neu) {
+  if (!CONFIG.SHEETS_URL || CONFIG.SHEETS_URL.length < 10) return Promise.resolve();
+  if (lagerAnfrage && !neu) return lagerAnfrage;
+  lagerAnfrage = fetch(CONFIG.SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ aktion: 'verfuegbar' }) })
+    .then(r => r.json())
+    .then(r => {
+      if (!r || !r.ok || !r.gezaehlt || !r.lager) return;
+      LAGER = r.lager;
+      updateVerfuegbar();
+      if (document.getElementById('cartPanel').classList.contains('open')) renderCart();
+    })
+    .catch(() => {});
+  return lagerAnfrage;
+}
+// Je Krone: nicht mehr da? Zwei gleiche Kronen bei einer auf Lager → nur die zweite
+function ausverkauft(artikel) {
+  const weg = {};
+  return artikel.map(i => {
+    const nr = LAGER && artikelnummer(i.variant, i.color, i.size, true);
+    if (!nr) return false;
+    weg[nr] = (weg[nr] || 0) + 1;
+    return weg[nr] > (LAGER[nr] || 0);
+  });
+}
+// Gewählte Krone (zusätzlich zu dem, was schon im Warenkorb liegt)
+const wahlAusverkauft = (size = state.size) => ausverkauft([...cart, { variant: state.variant, color: state.color, size }]).pop();
+function updateVerfuegbar() {
+  const weg = wahlAusverkauft(), $ = id => document.getElementById(id);
+  document.querySelectorAll('.szcard[data-s]').forEach(k => k.classList.toggle('weg', wahlAusverkauft(k.dataset.s)));
+  if (!$('ausverkauft')) return;
+  $('ausverkauft').hidden = !weg;
+  document.querySelector('.btn-add-cart').hidden = weg;
+  document.querySelector('.btn-add-cart-hint').hidden = weg;
+  if (!weg) return;
+  $('ausverkauftText').textContent = cart.some(i => artikelnummer(i.variant, i.color, i.size, true) === artikelnummer(state.variant, state.color, state.size, true))
+    ? 'Mehr als in deinem Warenkorb liegt, haben wir von dieser Krone gerade nicht da. Schreib uns, wenn du noch eine möchtest.'
+    : 'Diese Krone ist in dieser Farbe und Größe gerade nicht da. Schreib uns, dann sagen wir dir, ob und bis wann wir sie für dich nähen können.';
+  const text = 'Hallo Sara, ich interessiere mich für diese Krone: ' + state.variant + ', ' + state.color + ', Größe ' + state.size + '. Könnt ihr sie für mich nähen?';
+  $('anfrageWa').href = 'https://wa.me/' + (CONFIG.WA_NUMBER || '') + '?text=' + encodeURIComponent(text);
+  $('anfrageMail').href = 'mailto:' + (CONFIG.SHOP_EMAIL || 'm.kronenwelt@gmail.com') + '?subject=' + encodeURIComponent('Anfrage: ' + state.variant + ', ' + state.color) + '&body=' + encodeURIComponent(text);
 }
 
 /* ---- WEITERE FOTOS + VIDEO (aus medien.json) ----
@@ -970,6 +1035,7 @@ function updatePreview() {
   }
   const tp  = el('totP');
   if (tp) tp.textContent = fmtEuro(currentPrice());
+  updateVerfuegbar();
 
   updatePreviewImage();
 }
@@ -992,6 +1058,9 @@ function initConfigurator() {
   applyMode();
   renderColorChips(state.variant);
   updatePreview();
+
+  const bereich = document.getElementById('bestellen');
+  if (bereich) ['pointerdown', 'focusin'].forEach(e => bereich.addEventListener(e, () => ladeLager()));
 }
 
 /* ---- 4. BEZAHLUNG ---- */
