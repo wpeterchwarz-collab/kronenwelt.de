@@ -1055,12 +1055,12 @@ test.describe('Admin: Lager – Zahlenkronen ohne Pads', () => {
   const BRAUN_XM = 'KR-' + LEO.kuerzel + '-BRAUN-XM';
   const ZAHLEN = katalog.produkte.filter(p => (p.optionen || []).includes('zahlenpets'));
 
-  test('jede Zahlenkrone hat im Lager nur eine Zeile je Größe, andere Kronen bleiben nach Farbe', async ({ page }) => {
+  test('Zahlenkronen liegen ohne Pads im Lager (Konfetti nach Bommelfarbe), andere Kronen nach Farbe', async ({ page }) => {
     await openAdmin(page, [], { seite: '#lager', api: true });
     const rows = name => page.locator(`.lg-produkt[data-produkt="${name}"] tbody td:first-child`);
     for (const p of ZAHLEN) {
       await page.locator(`.lg-produkt[data-produkt="${p.name}"] summary`).click();
-      await expect(rows(p.name)).toHaveText([p.name === 'Zahlenkrone Leo' ? 'Leo braun, ohne Zahlenpads' : 'ohne Zahlenpads']);
+      await expect(rows(p.name)).toHaveText({ 'Zahlenkrone Leo': ['Leo braun, ohne Zahlenpads'], 'Zahlenkrone Konfetti': ['Bommel grün', 'Bommel rosa'] }[p.name] || ['ohne Zahlenpads']);
     }
     await page.locator('.lg-produkt[data-produkt="Party"] summary').click();
     await expect(rows('Party')).toHaveCount(PARTY.merkmale.farbe.length);
