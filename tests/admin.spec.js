@@ -149,8 +149,8 @@ test('Admin: nicht geladene Galerie und Fotos werden beim Speichern nicht übers
 test('Admin: Kronen sind schon vor dem Laden des Katalogs bekannt', async ({ page }) => {
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   await page.goto('/admin.html');                      // nicht angemeldet: nichts geladen
-  expect(await page.evaluate(() => [KATALOG, kronenListe(), groessenFuer('Eiskönigin'), currentPrices['Pailletten'].Gross]))
-    .toEqual([null, KRONEN, ['Gross', 'Klein', 'Mini'], katalog.produkte.find(p => p.name === 'Pailletten').merkmale.groesse[0].preis]);
+  expect(await page.evaluate(() => [KATALOG, kronenListe(), groessenFuer('Nikolausmütze'), currentPrices['Nikolausmütze'].Gross]))
+    .toEqual([null, KRONEN, ['Gross', 'Klein', 'Mini'], katalog.produkte.find(p => p.name === 'Nikolausmütze').merkmale.groesse[0].preis]);
 });
 
 test('Admin: ohne Katalog von GitHub gilt der Katalog der Website', async ({ page }) => {
