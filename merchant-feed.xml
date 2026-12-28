@@ -702,5 +702,26 @@
       <g:price>0.00 EUR</g:price>
     </g:shipping>
   </item>
+  <item>
+    <g:id>zahlenkrone-konfetti-extra-mini</g:id>
+    <g:item_group_id>zahlenkrone-konfetti</g:item_group_id>
+    <g:title>Zahlenkrone Konfetti für Hunde – Geburtstagskrone mit Wechselzahlen – Größe Extra Mini</g:title>
+    <g:description>Geburtstagskrone im Konfetti-Look mit austauschbaren Zahlenpads, jedes Jahr wieder verwendbar. Inklusive 3 Zahlenpads. Größe Extra Mini: Umfang ca. 18 cm, z. B. für Chihuahua. Handgemacht in Deutschland, kostenloser Versand.</g:description>
+    <g:link>https://kronenwelt.de/?krone=Zahlenkrone%20Konfetti&amp;groesse=Extra%20Mini#bestellen</g:link>
+    <g:image_link>https://res.cloudinary.com/dw6amyijc/image/upload/v20551/zahl-konfetti-krone.jpg</g:image_link>
+    <g:availability>in_stock</g:availability>
+    <g:price>18.00 EUR</g:price>
+    <g:brand>Mila's Kronenwelt</g:brand>
+    <g:condition>new</g:condition>
+    <g:identifier_exists>no</g:identifier_exists>
+    <g:google_product_category>5004</g:google_product_category>
+    <g:product_type>Hundekronen &gt; Zahlenkrone Konfetti</g:product_type>
+    <g:size>Extra Mini</g:size>
+    <g:is_bundle>no</g:is_bundle>
+    <g:shipping>
+      <g:country>DE</g:country>
+      <g:price>0.00 EUR</g:price>
+    </g:shipping>
+  </item>
 </channel>
 </rss>

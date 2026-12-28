@@ -916,6 +916,10 @@
           {
             "wert": "Mini",
             "preis": 19
+          },
+          {
+            "wert": "Extra Mini",
+            "preis": 18
           }
         ]
       },
