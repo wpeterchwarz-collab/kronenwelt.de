@@ -1067,7 +1067,7 @@ test.describe('Admin: Lager – Zahlenkronen ohne Pads', () => {
     const rows = name => page.locator(`.lg-produkt[data-produkt="${name}"] tbody td:first-child`);
     for (const p of ZAHLEN) {
       await page.locator(`.lg-produkt[data-produkt="${p.name}"] summary`).click();
-      await expect(rows(p.name)).toHaveText({ 'Zahlenkrone Klassik': ['Rosa', 'Mint', 'Weiss/bunte Punkte'], 'Zahlenkrone Leo': ['Leo braun, ohne Zahlenpads'], 'Zahlenkrone Konfetti': ['Bommel grün', 'Bommel rosa'] }[p.name] || ['ohne Zahlenpads']);
+      await expect(rows(p.name)).toHaveText({ 'Zahlenkrone Klassik': ['Rosa', 'Mint', 'Weiss/bunte Punkte'], 'Zahlenkrone Leo': ['Leo braun, ohne Zahlenpads'], 'Zahlenkrone Glitzer': ['Glitzer rosa, ohne Zahlenpads'], 'Zahlenkrone Konfetti': ['Bommel grün', 'Bommel rosa'] }[p.name] || ['ohne Zahlenpads']);
     }
     await page.locator('.lg-produkt[data-produkt="Party"] summary').click();
     await expect(rows('Party')).toHaveCount(PARTY.merkmale.farbe.length);
