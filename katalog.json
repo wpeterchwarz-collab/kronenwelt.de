@@ -587,6 +587,69 @@
       }
     },
     {
+      "id": "nikolausmuetze",
+      "gruppe": "kronen",
+      "name": "Nikolausmütze",
+      "kuerzel": "MUETZE",
+      "hauptfoto": "muetze-rot",
+      "personalisierung": {
+        "maxZeichen": 11
+      },
+      "optionen": [],
+      "texte": {
+        "kurz": "Nikolausmütze für Hunde in Rot oder Rosa mit weißem Bommel, personalisiert mit dem Namen deines Hundes.",
+        "googleTitel": "Nikolausmütze für Hunde mit Namen",
+        "googleText": "Handgemachte Weihnachtsmütze für Hunde in Rot oder Rosa mit weißem Bommel, personalisiert mit dem Namen deines Hundes – perfekt für Weihnachtsfotos."
+      },
+      "merkmale": {
+        "farbe": [
+          {
+            "wert": "Rot",
+            "kuerzel": "ROT",
+            "foto": "muetze-rot",
+            "anzeige": {
+              "bg": "#f8e4e4",
+              "sc": "#a02828",
+              "dot": "#c62f2f",
+              "css": ""
+            }
+          },
+          {
+            "wert": "Rosa",
+            "kuerzel": "ROSA",
+            "foto": "muetze-rosa",
+            "anzeige": {
+              "bg": "#f7eaed",
+              "sc": "#a05070",
+              "dot": "#e8a0b8",
+              "css": "chip-pink"
+            }
+          }
+        ],
+        "groesse": [
+          {
+            "wert": "Gross",
+            "preis": 16
+          },
+          {
+            "wert": "Klein",
+            "preis": 15
+          },
+          {
+            "wert": "Mini",
+            "preis": 14
+          }
+        ]
+      },
+      "konfigurator": {
+        "bommeln": [
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      }
+    },
+    {
       "id": "zahlenkrone-klassik",
       "gruppe": "kronen",
       "name": "Zahlenkrone Klassik",

@@ -16,11 +16,12 @@ const euro = x => (Math.round((x || 0) * 100) / 100).toFixed(2).replace('.', ','
 
 // Preise & Strukturbaum (wird von GitHub geladen)
 const GROESSEN = ['Gross', 'Klein', 'Mini', 'Extra Mini'];
-let VARIANTEN_LIST = ['Party', 'Einfarbig', 'Glitzer', 'Edel & Wild', 'Eiskönigin',
+let VARIANTEN_LIST = ['Party', 'Einfarbig', 'Glitzer', 'Edel & Wild', 'Eiskönigin', 'Nikolausmütze',
                         'Zahlenkrone Klassik', 'Zahlenkrone Leo', 'Zahlenkrone Glitzer', 'Zahlenkrone Konfetti'];
 // Grössen je Variante (Standard: alle 4)
 const VARIANT_GROESSEN = {
   'Eiskönigin':           ['Gross', 'Klein', 'Mini'],
+  'Nikolausmütze':        ['Gross', 'Klein', 'Mini'],
   'Zahlenkrone Klassik':  ['Gross', 'Klein', 'Mini'],
   'Zahlenkrone Konfetti': ['Gross', 'Klein', 'Mini']
 };
@@ -40,6 +41,8 @@ let PRODUKT_FOTOS = [
   { key: 'party-krone',            label: '⭐ Kollektion – Party',           variant: 'Startseite'  },
   { key: 'royal-krone',            label: '⭐ Kollektion – Edel & Wild',     variant: 'Startseite'  },
   { key: 'eis-krone',              label: '⭐ Kollektion – Eiskönigin',      variant: 'Startseite'  },
+  { key: 'muetze-rot',             label: '⭐ Kollektion – Nikolausmütze',   variant: 'Startseite'  },
+  { key: 'muetze-rosa',            label: 'Nikolausmütze – Rosa',           variant: 'Nikolausmütze' },
   { key: 'glitzer-krone',          label: '⭐ Kollektion – Glitzer',         variant: 'Startseite'  },
   { key: 'zahl-klassik-krone',     label: '⭐ Kollektion – Zahlenkrone Klassik', variant: 'Startseite' },
   { key: 'zahl-leo-krone',         label: '⭐ Kollektion – Zahlenkrone Leo',     variant: 'Startseite' },
@@ -91,6 +94,7 @@ let currentPrices = {
   'Glitzer':     { 'Gross': 17, 'Klein': 16, 'Mini': 15, 'Extra Mini': 14 },
   'Edel & Wild': { 'Gross': 17, 'Klein': 16, 'Mini': 15, 'Extra Mini': 14 },
   'Eiskönigin':  { 'Gross': 20, 'Klein': 19, 'Mini': 18 },
+  'Nikolausmütze': { 'Gross': 16, 'Klein': 15, 'Mini': 14 },
   'Zahlenkrone Klassik': { 'Gross': 21, 'Klein': 20, 'Mini': 19 },
   'Zahlenkrone Leo':     { 'Gross': 21, 'Klein': 20, 'Mini': 19, 'Extra Mini': 18 },
   'Zahlenkrone Glitzer': { 'Gross': 21, 'Klein': 20, 'Mini': 19, 'Extra Mini': 18 },

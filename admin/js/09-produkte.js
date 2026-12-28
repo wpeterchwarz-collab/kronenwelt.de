@@ -121,6 +121,7 @@ let MEDIEN_VARIANTEN = {
   'Glitzer':              { slug: 'glitzer',       farben: ['Blau', 'Türkis', 'Rosa', 'Pink', 'Silber', 'Weiss', 'Gold'] },
   'Edel & Wild':          { slug: 'edel',          farben: ['Gold', 'Schwarz', 'Rosa', 'Leo Braun', 'Leo Weiss', 'Leopard'] },
   'Eiskönigin':           { slug: 'eis',           farben: ['Eisblau'] },
+  'Nikolausmütze':        { slug: 'muetze',        farben: ['Rot', 'Rosa'] },
   'Zahlenkrone Klassik':  { slug: 'zahl-klassik',  farben: ['Rosa', 'Mint', 'Weiss/bunte Punkte'] },
   'Zahlenkrone Leo':      { slug: 'zahl-leo',      farben: ['Gold / Zahlen schwarz', 'Schwarz / Zahlen gold'] },
   'Zahlenkrone Glitzer':  { slug: 'zahl-glitzer',  farben: ['Zahlen schwarz', 'Zahlen weiss'] },
