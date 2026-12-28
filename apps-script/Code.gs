@@ -1813,7 +1813,7 @@ function etsyArtikelAbgleich() {
 }
 
 // Artikelnummer (KR-PARTY-ROSA-GR) → Krone, Farbe, Größe aus dem Katalog; unbekannt → null.
-// Bei Etsy darf die Nummer mit dem Farbkürzel stehen (KR-ZKLASSIK-ROSA-GR) oder die Lager-Nummer (KR-ZKLASSIK-BASIS-GR).
+// Bei Etsy darf die Nummer mit dem Farbkürzel stehen (KR-ZLEO-GOLD-GR) oder die Lager-Nummer (KR-ZLEO-BRAUN-GR).
 // Zurück kommt immer die Lager-Nummer (lagerSku), wie bei Shop-Bestellungen; bei der Lager-Nummer bleibt die Farbe offen.
 function etsyArtikel(sku, katalog) {
   const k = katalog || {};
