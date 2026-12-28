@@ -607,6 +607,13 @@ test.describe('Admin: Lager', () => {
       .toEqual(['KR-ZKONFETTI-MINT-GR', 'KR-ZKONFETTI-ROSA-GR']);
   });
 
+  test('Zahlenkronen Konfetti und Glitzer haben im Lager auch die Größe Extra Mini', async ({ page }) => {
+    await openAdmin(page, [], { seite: '#lager', api: true });
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
+    await page.click('.lg-modus [data-modus="zaehlen"]');
+    for (const sku of ['KR-ZKONFETTI-MINT-XM', 'KR-ZKONFETTI-ROSA-XM', 'KR-ZGLITZER-BASIS-XM']) await expect(zelle(page, sku)).toBeVisible();
+  });
+
   test('Mindestbestand für alle Artikel einer Kiste auf einmal', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#lager', api: true });
     await page.click('.lg-modus [data-modus="mindest"]');
