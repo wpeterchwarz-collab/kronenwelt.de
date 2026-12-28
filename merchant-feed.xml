@@ -346,6 +346,69 @@
     </g:shipping>
   </item>
   <item>
+    <g:id>eisk-nigin-gross</g:id>
+    <g:item_group_id>eisk-nigin</g:item_group_id>
+    <g:title>Eiskönigin Hundekrone Glitzer mit Schneeflocken – Größe Groß</g:title>
+    <g:description>Handgemachte Hundekrone in glitzerndem Eisblau mit Schneeflocken an den Spitzen – ideal für Winter-Fotoshootings und Geburtstage. Ohne Namensaufdruck. Größe Groß: Umfang ca. 37 cm, z. B. für Golden Retriever, Border Collie, Doodle. Handgemacht in Deutschland, kostenloser Versand.</g:description>
+    <g:link>https://kronenwelt.de/?krone=Eisk%C3%B6nigin&amp;groesse=Gross#bestellen</g:link>
+    <g:image_link>https://res.cloudinary.com/dw6amyijc/image/upload/v20551/eis-krone.jpg</g:image_link>
+    <g:availability>in_stock</g:availability>
+    <g:price>20.00 EUR</g:price>
+    <g:brand>Mila's Kronenwelt</g:brand>
+    <g:condition>new</g:condition>
+    <g:identifier_exists>no</g:identifier_exists>
+    <g:google_product_category>5004</g:google_product_category>
+    <g:product_type>Hundekronen &gt; Eiskönigin</g:product_type>
+    <g:size>Groß</g:size>
+    <g:is_bundle>no</g:is_bundle>
+    <g:shipping>
+      <g:country>DE</g:country>
+      <g:price>0.00 EUR</g:price>
+    </g:shipping>
+  </item>
+  <item>
+    <g:id>eisk-nigin-klein</g:id>
+    <g:item_group_id>eisk-nigin</g:item_group_id>
+    <g:title>Eiskönigin Hundekrone Glitzer mit Schneeflocken – Größe Klein</g:title>
+    <g:description>Handgemachte Hundekrone in glitzerndem Eisblau mit Schneeflocken an den Spitzen – ideal für Winter-Fotoshootings und Geburtstage. Ohne Namensaufdruck. Größe Klein: Umfang ca. 26 cm, z. B. für Malteser, Französische Bulldogge. Handgemacht in Deutschland, kostenloser Versand.</g:description>
+    <g:link>https://kronenwelt.de/?krone=Eisk%C3%B6nigin&amp;groesse=Klein#bestellen</g:link>
+    <g:image_link>https://res.cloudinary.com/dw6amyijc/image/upload/v20551/eis-krone.jpg</g:image_link>
+    <g:availability>in_stock</g:availability>
+    <g:price>19.00 EUR</g:price>
+    <g:brand>Mila's Kronenwelt</g:brand>
+    <g:condition>new</g:condition>
+    <g:identifier_exists>no</g:identifier_exists>
+    <g:google_product_category>5004</g:google_product_category>
+    <g:product_type>Hundekronen &gt; Eiskönigin</g:product_type>
+    <g:size>Klein</g:size>
+    <g:is_bundle>no</g:is_bundle>
+    <g:shipping>
+      <g:country>DE</g:country>
+      <g:price>0.00 EUR</g:price>
+    </g:shipping>
+  </item>
+  <item>
+    <g:id>eisk-nigin-mini</g:id>
+    <g:item_group_id>eisk-nigin</g:item_group_id>
+    <g:title>Eiskönigin Hundekrone Glitzer mit Schneeflocken – Größe Mini</g:title>
+    <g:description>Handgemachte Hundekrone in glitzerndem Eisblau mit Schneeflocken an den Spitzen – ideal für Winter-Fotoshootings und Geburtstage. Ohne Namensaufdruck. Größe Mini: Umfang ca. 22 cm, z. B. für Zwergdackel, Zwergpudel. Handgemacht in Deutschland, kostenloser Versand.</g:description>
+    <g:link>https://kronenwelt.de/?krone=Eisk%C3%B6nigin&amp;groesse=Mini#bestellen</g:link>
+    <g:image_link>https://res.cloudinary.com/dw6amyijc/image/upload/v20551/eis-krone.jpg</g:image_link>
+    <g:availability>in_stock</g:availability>
+    <g:price>18.00 EUR</g:price>
+    <g:brand>Mila's Kronenwelt</g:brand>
+    <g:condition>new</g:condition>
+    <g:identifier_exists>no</g:identifier_exists>
+    <g:google_product_category>5004</g:google_product_category>
+    <g:product_type>Hundekronen &gt; Eiskönigin</g:product_type>
+    <g:size>Mini</g:size>
+    <g:is_bundle>no</g:is_bundle>
+    <g:shipping>
+      <g:country>DE</g:country>
+      <g:price>0.00 EUR</g:price>
+    </g:shipping>
+  </item>
+  <item>
     <g:id>zahlenkrone-klassik-gross</g:id>
     <g:item_group_id>zahlenkrone-klassik</g:item_group_id>
     <g:title>Zahlenkrone Klassik für Hunde – Geburtstagskrone mit Wechselzahlen – Größe Groß</g:title>

@@ -727,6 +727,7 @@ function swatchFor(variant, f) {
     return dots('#ffffff', f.dot);
   }
   if (variant === 'Glitzer') return glitter(L === 'Weiss' ? '#efefeb' : L === 'Silber' ? '#c4c4cc' : f.dot);
+  if (variant === 'Eiskönigin') return glitter(f.dot);
   if (variant === 'Edel & Wild') {
     if (L === 'Gold')      return 'linear-gradient(135deg, #f3dc8a, #c09820 55%, #9a7410)';
     if (L === 'Schwarz')   return '#22202c';

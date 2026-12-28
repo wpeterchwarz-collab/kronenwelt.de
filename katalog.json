@@ -525,6 +525,57 @@
       }
     },
     {
+      "id": "eiskoenigin",
+      "gruppe": "kronen",
+      "name": "Eiskönigin",
+      "kuerzel": "EIS",
+      "hauptfoto": "eis-krone",
+      "personalisierung": null,
+      "optionen": [],
+      "texte": {
+        "kurz": "Glitzernde Hundekrone in Eisblau mit Schneeflocken-Spitzen – perfekt für Fotoshootings im Winter.",
+        "googleTitel": "Eiskönigin Hundekrone Glitzer mit Schneeflocken",
+        "googleText": "Handgemachte Hundekrone in glitzerndem Eisblau mit Schneeflocken an den Spitzen – ideal für Winter-Fotoshootings und Geburtstage. Ohne Namensaufdruck."
+      },
+      "merkmale": {
+        "farbe": [
+          {
+            "wert": "Eisblau",
+            "kuerzel": "EISBLAU",
+            "foto": "eis-krone",
+            "personalisierbar": false,
+            "anzeige": {
+              "bg": "#e6f4fa",
+              "sc": "#3a7a98",
+              "dot": "#8fd0e8",
+              "css": ""
+            }
+          }
+        ],
+        "groesse": [
+          {
+            "wert": "Gross",
+            "preis": 20
+          },
+          {
+            "wert": "Klein",
+            "preis": 19
+          },
+          {
+            "wert": "Mini",
+            "preis": 18
+          }
+        ]
+      },
+      "konfigurator": {
+        "bommeln": [
+          "#bfe6f4",
+          "#ffffff",
+          "#bfe6f4"
+        ]
+      }
+    },
+    {
       "id": "zahlenkrone-klassik",
       "gruppe": "kronen",
       "name": "Zahlenkrone Klassik",
