@@ -23,7 +23,8 @@ node scripts/merchant-feed.js                     # merchant-feed.xml neu erzeug
 ```
 
 Die Tests starten selbst `python3 -m http.server 4173` und blockieren alle externen Dienste (`tests/helpers.js`).
-Es gibt keinen Linter. CI (`.github/workflows/tests.yml`) führt bei jedem PR `npx playwright test` aus.
+Es gibt keinen Linter. CI (`.github/workflows/tests.yml`) führt bei jedem PR alle Tests aus,
+verteilt auf zwei Rechner (`--shard`). Alle Tests laufen gleichzeitig (`fullyParallel`): Kein Test darf sich auf einen anderen verlassen.
 
 ## Architektur
 
@@ -82,4 +83,6 @@ Diese Stellen nie von Hand bearbeiten, sondern Generator/Vorlage ändern und neu
 - `admin.spec.js` testet die Admin-Seite im Browser gegen diese Attrappe; `seiten.spec.js` prüft, dass die
   erzeugten Dateien zu `katalog.json`/`seiten.json` passen (nach Katalogänderungen `node scripts/seiten.js`
   ausführen, sonst schlägt er fehl).
+- „Shop ⇔ Admin-Lager“ (`admin.spec.js`) prüft, dass jede bestellbare Krone eine eigene Lagerzeile hat. Farben teilen sich
+  eine Zeile nur, wenn es ohne Zahlenpads dieselbe Krone ist (Liste `GLEICHE_KRONE`); nicht erweitern, nur damit der Test grün wird.
 - Preise und Fotos in Tests immer aus `katalog.json` ableiten (`helpers.js`: `preise`, `fotos`), nicht fest eintragen.

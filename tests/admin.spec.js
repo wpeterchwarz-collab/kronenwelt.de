@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { katalog, fotos } = require('./helpers');
+const { katalog, fotos, openShop } = require('./helpers');
 const { umgebung, paypalZahlung } = require('./schnittstelle-attrappe');
 
 const ROOT  = path.join(__dirname, '..');
@@ -1109,6 +1109,75 @@ test.describe('Admin: Lager – Zahlenkronen ohne Pads', () => {
     await page.click('#lbSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/1 Krone eingebucht/);
     expect(lagerStand(t).bestand[BRAUN_XM]).toEqual({ 'Markt & Webshop': 4 });
+  });
+});
+
+/* ---------------- Shop ⇔ Lager: jede bestellbare Krone hat ihre Zeile ---------------- */
+// Nur diese Farben dürfen sich eine Lagerzeile teilen: Es ist dieselbe Krone, nur die Zahlenpads sind anders.
+// Alles andere sind verschiedene Kronen und muss einzeln gezählt werden. Neue Einträge nur, wenn die Kronen
+// ohne Pads wirklich gleich sind (Anlass: Klassik und Konfetti lagen zusammen, Farben fehlten im Lager).
+const GLEICHE_KRONE = [
+  ['Zahlenkrone Leo', ['Gold / Zahlen schwarz', 'Schwarz / Zahlen gold']],
+  ['Zahlenkrone Glitzer', ['Zahlen schwarz', 'Zahlen weiss']]
+];
+
+test.describe('Shop ⇔ Admin-Lager', () => {
+  test('jede im Shop bestellbare Krone, Farbe und Größe hat genau eine eigene Zeile im Lager', async ({ page, context }) => {
+    // 1. Shop: alles auswählen, was ein Kunde anklicken kann, mit der Artikelnummer, die der Shop ans Lager schickt
+    const shop = await context.newPage();
+    await openShop(shop);
+    const bestellbar = await shop.evaluate(() => {
+      const sichtbar = e => e.offsetParent !== null;
+      const alle = sel => [...document.querySelectorAll(sel)].filter(sichtbar);
+      const liste = [];
+      for (const mode of ['name', 'zahl']) {
+        document.querySelector(`.mode-tab[data-mode="${mode}"]`).click();
+        for (const v of alle('.chip[data-v]').map(e => e.dataset.v)) {
+          document.querySelector(`.chip[data-v="${v}"]`).click();
+          for (const c of alle('#colorChips [data-c]').map(e => e.dataset.c)) {
+            document.querySelector(`#colorChips [data-c="${c}"]`).click();
+            for (const s of alle('.szcard[data-s]').map(e => e.dataset.s)) {
+              document.querySelector(`.szcard[data-s="${s}"]`).click();
+              liste.push({ krone: state.variant, farbe: state.color, groesse: state.size,
+                sku: artikelnummer(state.variant, state.color, state.size, true) });
+            }
+          }
+        }
+      }
+      return liste;
+    });
+    await shop.close();
+    const name = x => [x.krone, x.farbe, x.groesse].join(' · ');
+    const imKatalog = katalog.produkte.flatMap(p => p.merkmale.farbe.flatMap(f => p.merkmale.groesse.map(g => [p.name, f.wert, g.wert].join(' · '))));
+    expect(bestellbar.map(name).sort(), 'im Shop wählbar = Katalog').toEqual(imKatalog.sort());
+    expect(bestellbar.filter(x => !x.sku).map(name), 'ohne Artikelnummer').toEqual([]);
+
+    // 2. Admin: die Zeilen lesen, die Sara beim Zählen sieht
+    await openAdmin(page, [], { seite: '#lager', api: true });
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
+    await page.click('.lg-modus [data-modus="zaehlen"]');
+    await expect(page.locator('#lagerListe input[data-sku]').first()).toBeVisible();
+    const lager = await page.locator('#lagerListe input[data-sku]').evaluateAll(l => l.map(e => {
+      const zelle = e.closest('td');
+      return { sku: e.dataset.sku, krone: e.closest('.lg-produkt').dataset.produkt,
+        groesse: e.closest('table').tHead.rows[0].cells[zelle.cellIndex].textContent.trim() };
+    }));
+
+    // 3. Vergleichen: nichts fehlt, nichts doppelt, nichts zu viel, richtige Krone und Größe
+    const nummern = lager.map(z => z.sku);
+    expect(bestellbar.filter(x => !lager.some(z => z.sku === x.sku && z.krone === x.krone && z.groesse === x.groesse)).map(name),
+      'im Shop bestellbar, aber ohne Zeile im Lager').toEqual([]);
+    expect(nummern.filter((s, i) => nummern.indexOf(s) !== i), 'doppelte Zeilen im Lager').toEqual([]);
+    expect(nummern.filter(s => !bestellbar.some(x => x.sku === s)), 'im Lager, aber nicht im Shop bestellbar').toEqual([]);
+
+    // 4. Verschiedene Kronen dürfen nicht in einer Zeile stecken
+    const gleich = (a, b) => a.krone === b.krone && a.groesse === b.groesse &&
+      GLEICHE_KRONE.some(([k, farben]) => k === a.krone && farben.includes(a.farbe) && farben.includes(b.farbe));
+    const vermischt = [];
+    bestellbar.forEach((a, i) => bestellbar.slice(i + 1).forEach(b => {
+      if (a.sku === b.sku && !gleich(a, b)) vermischt.push(name(a) + ' = ' + name(b));
+    }));
+    expect(vermischt, 'verschiedene Kronen in einer Lagerzeile').toEqual([]);
   });
 });
 

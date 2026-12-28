@@ -7,6 +7,10 @@ const OHNE_BROWSER = /schnittstelle\.spec\.js$/;
 module.exports = defineConfig({
   testDir: 'tests',
   timeout: 30000,
+  // Jeder Test baut sich seine Seite und Tabelle selbst auf → auch innerhalb einer Datei gleichzeitig laufen lassen.
+  // Auf GitHub alle Kerne nutzen (Standard wäre nur die Hälfte); am eigenen Rechner bleibt es bei der Hälfte.
+  fullyParallel: true,
+  workers: process.env.CI ? '100%' : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
