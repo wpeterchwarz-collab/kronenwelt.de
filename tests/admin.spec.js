@@ -544,7 +544,7 @@ test.describe('Admin: Lager', () => {
   test('leeres Lager: Anleitung, alle Kisten, jedes Produkt mit Farben × Größen', async ({ page }) => {
     await openAdmin(page, [], { seite: '#lager', api: true });
     await expect(page.locator('#lagerInhalt')).toContainText('So funktioniert das Lager');
-    await expect(page.locator('#lagerKisten button')).toHaveText([/^\s*Alle Kisten/, /^\s*Markt & Webshop/, /^\s*Etsy/, /^\s*Amazon/, /^\s*Werkstatt/]);
+    await expect(page.locator('#lagerKisten button')).toHaveText([/^\s*Alle Kisten/, /^\s*Markt & Webshop/, /^\s*Werkstatt/]);
     await expect(page.locator('.lg-produkt')).toHaveCount(katalog.produkte.length);
     const karte = page.locator('.lg-produkt').first();
     await karte.locator("summary").first().click();
@@ -558,19 +558,19 @@ test.describe('Admin: Lager', () => {
     // ohne gewählte Kiste wird nichts gezählt, sondern nach der Kiste gefragt
     await expect(page.locator('#kisteBanner')).toContainText('Welche Kiste?');
     await expect(page.locator('#lagerListe input')).toHaveCount(0);
-    await page.click('#lagerKisten [data-kiste="Etsy"]');
-    await expect(page.locator('#kisteBanner')).toHaveText(/Du arbeitest in der Kiste\s+Etsy/);
-    await expect(page.locator('#lagerKisten .active')).toHaveAttribute('data-kiste', 'Etsy');
-    await expect(page.locator('#lagerLeiste')).toContainText('Zählen in Etsy · noch nichts geändert');
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
+    await expect(page.locator('#kisteBanner')).toHaveText(/Du arbeitest in der Kiste\s+Markt & Webshop/);
+    await expect(page.locator('#lagerKisten .active')).toHaveAttribute('data-kiste', 'Markt & Webshop');
+    await expect(page.locator('#lagerLeiste')).toContainText('Zählen in Markt & Webshop · noch nichts geändert');
     await zelle(page, PARTY_ROSA_GR).fill('3');
-    await expect(page.locator('#lagerLeiste')).toContainText('Zählen in Etsy · 1 Änderung');
+    await expect(page.locator('#lagerLeiste')).toContainText('Zählen in Markt & Webshop · 1 Änderung');
     await page.click('#lgSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/Zählung gespeichert.*1 Korrektur/);
-    expect(lagerStand(t).bestand).toEqual({ [PARTY_ROSA_GR]: { Etsy: 3 } });
+    expect(lagerStand(t).bestand).toEqual({ [PARTY_ROSA_GR]: { 'Markt & Webshop': 3 } });
     await page.click('.lg-modus [data-modus="bestand"]');
     await expect(page.locator('.lg-wert')).toContainText('3 Kronen');
     await expect(page.locator('.lg-wert')).toContainText((3 * partyPreis).toFixed(2).replace('.', ',') + ' €');
-    await expect(page.locator('#lagerBewegungen li').first()).toContainText('Inventur · Etsy');
+    await expect(page.locator('#lagerBewegungen li').first()).toContainText('Inventur · Markt & Webshop');
   });
 
   test('Mindestbestand → Nähliste: erst aus der Werkstatt nachfüllen, dann nähen', async ({ page }) => {
@@ -610,11 +610,11 @@ test.describe('Admin: Lager', () => {
   test('Mindestbestand für alle Artikel einer Kiste auf einmal', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#lager', api: true });
     await page.click('.lg-modus [data-modus="mindest"]');
-    await page.click('#lagerKisten [data-kiste="Etsy"]');
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
     await page.click('.lg-alle button');
     // Lagerartikel: je Farbe und Größe, Zahlenkronen nach Lagerartikel (ohne Pads)
     const anzahl = katalog.produkte.reduce((n, p) => n + new Set(p.merkmale.farbe.map(f => (f.lager && f.lager.name) || f.wert)).size * p.merkmale.groesse.length, 0);
-    await expect(page.locator('#lagerLeiste')).toContainText('Mindestbestand in Etsy · ' + anzahl + ' Änderungen');
+    await expect(page.locator('#lagerLeiste')).toContainText('Mindestbestand in Markt & Webshop · ' + anzahl + ' Änderungen');
     await page.click('#lgSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/Mindestbestand gespeichert/);
     expect(Object.keys(lagerStand(t).mindest)).toHaveLength(anzahl);
@@ -626,7 +626,7 @@ test.describe('Admin: Lager', () => {
     await page.click('#btnBuchung');
     await page.selectOption('#lbArt', 'Umlagerung');
     await page.selectOption('#lbKiste', 'Werkstatt');
-    await page.selectOption('#lbNach', 'Etsy');
+    await page.selectOption('#lbNach', 'Markt & Webshop');
     const pos = page.locator('#lagerBuchung .bf-pos').first();
     await pos.locator('select').nth(0).selectOption('Party');
     await pos.locator('select').nth(1).selectOption(PARTY.merkmale.farbe[0].wert);
@@ -637,13 +637,13 @@ test.describe('Admin: Lager', () => {
     await page.click('#lbSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/3 Kronen umgelagert/);
     await expect(page.locator('#lagerBuchung')).toBeEmpty();
-    expect(lagerStand(t).bestand[PARTY_ROSA_GR]).toEqual({ Werkstatt: 1, Etsy: 3 });
+    expect(lagerStand(t).bestand[PARTY_ROSA_GR]).toEqual({ Werkstatt: 1, 'Markt & Webshop': 3 });
   });
 
-  test('Etsy-Verkauf von Hand bucht aus der Etsy-Kiste ab; fehlt die Krone, steht sie auf der Nähliste', async ({ page }) => {
+  test('Etsy-Verkauf von Hand bucht aus „Markt & Webshop“ ab; fehlt die Krone, steht sie auf der Nähliste', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#bestellungen', api: true });
     await page.click('#btnNeueBestellung');
-    await expect(page.locator('#bfKiste')).toHaveValue('Etsy');
+    await expect(page.locator('#bfKiste')).toHaveValue('Markt & Webshop');
     await page.selectOption('#bfKanal', 'Markt');
     await expect(page.locator('#bfKiste')).toHaveValue('Markt & Webshop');
     await page.selectOption('#bfKanal', 'Etsy');
@@ -651,8 +651,8 @@ test.describe('Admin: Lager', () => {
     await page.click('#bfSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/Bestellung KW-\d{8}-\d{3} gespeichert/);
     const sku = SKU(P0, P0.merkmale.farbe[0].wert, P0.merkmale.groesse[0].wert);
-    expect(lagerStand(t).bestand).toEqual({ [sku]: { Etsy: -1 } });
-    await expect(page.locator('.best[open] .best-details')).toContainText('Lager: aus Kiste Etsy');
+    expect(lagerStand(t).bestand).toEqual({ [sku]: { 'Markt & Webshop': -1 } });
+    await expect(page.locator('.best[open] .best-details')).toContainText('Lager: aus Kiste Markt & Webshop');
     await page.click('.nav-item[data-nav="lager"]');
     await expect(page.locator(`.naeh-zeile[data-sku="${sku}"]`)).toContainText('1 verkauft, nicht auf Lager');
     await page.click('.nav-item[data-nav="start"]');
@@ -673,7 +673,7 @@ test.describe('Admin: Lager', () => {
   test('am Handy passt die Lagertabelle ohne seitliches Scrollen', async ({ page }) => {
     await openAdmin(page, [], { seite: '#lager', api: true });
     await page.click('.lg-modus [data-modus="zaehlen"]');
-    await page.click('#lagerKisten [data-kiste="Amazon"]');
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
     await expect(page.locator('.lg-produkt[open]').first()).toBeVisible();
     const breit = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(breit).toBeLessThanOrEqual(0);
@@ -689,7 +689,7 @@ test.describe('Admin: Lager – Kisten', () => {
     await page.click('.lg-modus [data-modus="zaehlen"]');
     await zelle(page, PARTY_ROSA_GR).fill('2');
     page.once('dialog', d => { expect(d.message()).toContain('Werkstatt'); d.dismiss(); });
-    await page.click('#lagerKisten [data-kiste="Etsy"]');
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
     await expect(page.locator('#kisteBanner')).toContainText('Werkstatt');           // bleibt in der Werkstatt
     page.once('dialog', d => d.accept());
     await page.click('#lagerKisten .kiste-kachel.alle');
@@ -700,7 +700,7 @@ test.describe('Admin: Lager – Kisten', () => {
 
   test('der Kisten-Balken bleibt beim Scrollen im Zählmodus sichtbar', async ({ page }) => {
     await openAdmin(page, [], { seite: '#lager', api: true });
-    await page.click('#lagerKisten [data-kiste="Etsy"]');
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
     await page.click('.lg-modus [data-modus="zaehlen"]');
     await page.locator('.lg-produkt').last().scrollIntoViewIfNeeded();
     await expect(page.locator('#kisteBanner')).toBeInViewport();
@@ -714,10 +714,10 @@ test.describe('Admin: Lager – Kisten', () => {
 test.describe('Admin: Lager – Buchungen und Sonderfälle', () => {
   test('+ Buchung „Neu genäht“ startet in der gewählten Kiste und bucht dort ein', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#lager', api: true });
-    await page.click('#lagerKisten [data-kiste="Etsy"]');
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
     await page.click('#btnBuchung');
     await expect(page.locator('#lbArt')).toHaveValue('Genäht');
-    await expect(page.locator('#lbKiste')).toHaveValue('Etsy');
+    await expect(page.locator('#lbKiste')).toHaveValue('Markt & Webshop');
     const pos = page.locator('#lagerBuchung .bf-pos').first();
     await pos.locator('select').nth(0).selectOption('Party');
     await pos.locator('select').nth(1).selectOption(PARTY.merkmale.farbe[0].wert);
@@ -725,7 +725,7 @@ test.describe('Admin: Lager – Buchungen und Sonderfälle', () => {
     await pos.locator('input').fill('2'); await pos.locator('input').blur();
     await page.click('#lbSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/2 Kronen eingebucht/);
-    expect(lagerStand(t).bestand).toEqual({ [PARTY_ROSA_GR]: { Etsy: 2 } });
+    expect(lagerStand(t).bestand).toEqual({ [PARTY_ROSA_GR]: { 'Markt & Webshop': 2 } });
     expect(lagerStand(t).bewegungen[0]).toMatchObject({ grund: 'Genäht', artikel: 'Party · ' + PARTY.merkmale.farbe[0].wert + ' · Gross' });
   });
 
@@ -800,7 +800,7 @@ test.describe('Admin: Lager – Buchungen und Sonderfälle', () => {
     await expect(page.locator('#stOk')).toHaveText('Stornieren ohne Mail');          // Etsy: keine Mail vorgewählt
     await page.click('#stOk');
     await expect(page.locator('#statusText')).toHaveText(/Storniert ✓/);
-    expect(lagerStand(t).bestand[sku]).toEqual({ Etsy: 0 });
+    expect(lagerStand(t).bestand[sku]).toEqual({ 'Markt & Webshop': 0 });
     await page.click('.nav-item[data-nav="lager"]');
     await expect(page.locator('#naehliste')).toHaveCount(0);
     await expect(page.locator('#lagerBewegungen li').first()).toContainText('Storno');
@@ -808,7 +808,7 @@ test.describe('Admin: Lager – Buchungen und Sonderfälle', () => {
 
   test('Start: Tipp auf die Nähliste öffnet das Lager', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#produkte/preise', api: true });
-    t.post({ aktion: 'mindest', schluessel: 'GEHEIM123', kiste: 'Etsy', werte: { [PARTY_ROSA_GR]: 1 } });
+    t.post({ aktion: 'mindest', schluessel: 'GEHEIM123', kiste: 'Markt & Webshop', werte: { [PARTY_ROSA_GR]: 1 } });
     await page.click('.nav-item[data-nav="start"]');
     const punkt = page.locator('.todo').filter({ hasText: 'Nähliste' });
     await punkt.click();
@@ -1079,7 +1079,7 @@ test.describe('Admin: Lager – Zahlenkronen ohne Pads', () => {
     await page.fill('#bfKunde', 'Leo Fan');
     await page.click('#bfSpeichern');
     await expect(page.locator('#statusText')).toHaveText(/Bestellung KW-\d{8}-\d{3} gespeichert/);
-    expect(lagerStand(t).bestand).toEqual({ [BRAUN_XM]: { Etsy: -1 } });
+    expect(lagerStand(t).bestand).toEqual({ [BRAUN_XM]: { 'Markt & Webshop': -1 } });
     const b = t.post({ aktion: 'bestellungen', schluessel: 'GEHEIM123' }).bestellungen[0];
     expect(b.farbe).toBe(LEO.merkmale.farbe[1].wert);                               // Zahlenfarbe bleibt in der Bestellung
     expect(b.artikel).toBe(BRAUN_XM);
