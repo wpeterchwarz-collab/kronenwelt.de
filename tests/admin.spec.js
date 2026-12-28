@@ -594,12 +594,25 @@ test.describe('Admin: Lager', () => {
     expect(lagerStand(t).bestand[PARTY_ROSA_GR]).toEqual({ Werkstatt: 0, 'Markt & Webshop': 2 });
   });
 
+  test('Zahlenkrone Konfetti liegt getrennt nach Bommelfarbe im Lager', async ({ page }) => {
+    await openAdmin(page, [], { seite: '#lager', api: true,
+      lager: [['01.11.2026', '10:00', 'KR-ZKONFETTI-MINT-GR', '', 'Werkstatt', 2, 'Genäht', '', ''],
+              ['01.11.2026', '10:00', 'KR-ZKONFETTI-ROSA-GR', '', 'Werkstatt', 5, 'Genäht', '', '']] });
+    const zeilen = page.locator('.lg-produkt[data-produkt="Zahlenkrone Konfetti"] tbody tr');
+    await expect(zeilen).toHaveCount(2);
+    expect(await zeilen.evaluateAll(z => z.map(r => [...r.cells].slice(0, 2).map(c => c.textContent.trim()))))
+      .toEqual([['Bommel grün', '2'], ['Bommel rosa', '5']]);
+    // Verkäufe buchen je nach gewählter Farbe der Zahlenpads ab
+    expect(await page.evaluate(() => ['Zahlenpads Mint', 'Zahlenpads Rosa'].map(f => artikelnummer('Zahlenkrone Konfetti', f, 'Gross + 6 Pets'))))
+      .toEqual(['KR-ZKONFETTI-MINT-GR', 'KR-ZKONFETTI-ROSA-GR']);
+  });
+
   test('Mindestbestand für alle Artikel einer Kiste auf einmal', async ({ page }) => {
     const t = await openAdmin(page, [], { seite: '#lager', api: true });
     await page.click('.lg-modus [data-modus="mindest"]');
     await page.click('#lagerKisten [data-kiste="Etsy"]');
     await page.click('.lg-alle button');
-    // Lagerartikel: je Farbe und Größe, Zahlenkronen nur je Größe (ohne Pads)
+    // Lagerartikel: je Farbe und Größe, Zahlenkronen nach Lagerartikel (ohne Pads)
     const anzahl = katalog.produkte.reduce((n, p) => n + new Set(p.merkmale.farbe.map(f => (f.lager && f.lager.name) || f.wert)).size * p.merkmale.groesse.length, 0);
     await expect(page.locator('#lagerLeiste')).toContainText('Mindestbestand in Etsy · ' + anzahl + ' Änderungen');
     await page.click('#lgSpeichern');
