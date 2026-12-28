@@ -15,8 +15,8 @@ let lagerModus = 'bestand';         // bestand | zaehlen | mindest
 let lagerEingabe = {};              // Eingaben im Zähl- bzw. Mindestbestand-Modus: { sku: zahl }
 const lagerOffen = {};              // aufgeklappte Produkte
 let buchung = null;                 // Formular „+ Buchung“
-const KISTEN_STANDARD = ['Markt & Webshop', 'Etsy', 'Amazon', 'Werkstatt'];
-const KANAL_KISTE_STANDARD = { Webshop: 'Markt & Webshop', Markt: 'Markt & Webshop', Instagram: 'Markt & Webshop', Spende: 'Markt & Webshop', Etsy: 'Etsy', Amazon: 'Amazon' };
+const KISTEN_STANDARD = ['Markt & Webshop', 'Werkstatt'];
+const KANAL_KISTE_STANDARD = { Webshop: 'Markt & Webshop', Markt: 'Markt & Webshop', Instagram: 'Markt & Webshop', Spende: 'Markt & Webshop', Etsy: 'Markt & Webshop', Amazon: 'Markt & Webshop' };
 const lagerKisten = () => (lagerDaten && lagerDaten.kisten) || KISTEN_STANDARD;
 const werkstatt = () => (lagerDaten && lagerDaten.werkstatt) || 'Werkstatt';
 const kisteFuerKanal = k => ((lagerDaten && lagerDaten.kanalKiste) || KANAL_KISTE_STANDARD)[k] || '';
@@ -399,7 +399,7 @@ function renderBewegungen() {
 // ---------- „+ Buchung“: genäht, umlagern, ausbuchen ----------
 const BUCHUNGSARTEN = [
   { id: 'Genäht', titel: 'Neu genäht', text: 'Fertige Kronen kommen in eine Kiste.' },
-  { id: 'Umlagerung', titel: 'Umlagern', text: 'Kronen wandern von einer Kiste in eine andere, z. B. aus der Werkstatt in die Etsy-Kiste.' },
+  { id: 'Umlagerung', titel: 'Umlagern', text: 'Kronen wandern von einer Kiste in eine andere, z. B. aus der Werkstatt in „Markt & Webshop“.' },
   { id: 'Ausgebucht', titel: 'Ausbuchen', text: 'Kronen verlassen das Lager ohne Verkauf, z. B. Geschenk, Muster oder kaputt.' }
 ];
 function neueBuchungsPosition() {
