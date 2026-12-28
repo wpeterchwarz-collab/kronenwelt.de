@@ -452,8 +452,8 @@ function petAufpreis(n) {
   return (a && typeof a[n + ' Pets'] === 'number') ? a[n + ' Pets'] : (PET_AUFPREIS[n] || 0);
 }
 const isZahl = (v) => (VARIANTEN[v || state.variant] || {}).typ === 'zahl';
-// Reiter im Konfigurator: 'zahl' (Zahlenkronen), 'name' (Standard) oder der Reiter aus katalog.json (z. B. 'anlass')
-const reiterVon = (v) => isZahl(v) ? 'zahl' : ((VARIANTEN[v || state.variant] || {}).reiter || 'name');
+// Reiter im Konfigurator: 'zahl' (Zahlenkronen) oder 'name' (alle anderen)
+const reiterVon = (v) => isZahl(v) ? 'zahl' : 'name';
 function currentPrice() {
   const base = (PRICES[state.variant] || {})[state.size] || 15;
   return base + (isZahl() ? petAufpreis(state.pets) : 0);
@@ -497,7 +497,6 @@ function applyKatalog(k) {
     if (cfg.typ) neuV[p.name].typ = cfg.typ;
     if (cfg.naht != null) neuV[p.name].naht = cfg.naht;
     if (cfg.farbLabel) neuV[p.name].farbLabel = cfg.farbLabel;
-    if (cfg.reiter) neuV[p.name].reiter = cfg.reiter;
     if (Array.isArray(cfg.bommeln)) BOMMELS[p.name] = cfg.bommeln;
     if (p.texte && p.texte.kurz) SEO_TEXTE[p.name] = p.texte.kurz;
     neuP[p.name] = {};
@@ -822,7 +821,7 @@ function applyMode() {
   const mode = reiterVon();
   document.querySelectorAll('.mode-tab').forEach(t => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-checked', on); });
   document.querySelectorAll('.chip[data-v]').forEach(c => c.hidden = c.dataset.mode !== mode);
-  document.querySelectorAll('[data-block]').forEach(b => b.hidden = b.dataset.block !== (isZahl() ? 'zahl' : 'name'));
+  document.querySelectorAll('[data-block]').forEach(b => b.hidden = b.dataset.block !== mode);
   const cfg = VARIANTEN[state.variant] || {};
   const lbl = document.getElementById('cLbl');
   if (lbl) lbl.textContent = cfg.farbLabel || 'Stil & Farbe wählen';

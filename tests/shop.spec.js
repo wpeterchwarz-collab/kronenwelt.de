@@ -2,8 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { openShop, blockExternal, preise, euro } = require('./helpers');
 
-const NAMENSKRONEN = ['Party', 'Einfarbig', 'Glitzer'];
-const ANLASSKRONEN = ['Edel & Wild', 'Eiskönigin', 'Pailletten', 'Nikolausmütze'];   // Reiter „Besondere Anlässe“
+const NAMENSKRONEN = ['Party', 'Einfarbig', 'Glitzer', 'Edel & Wild', 'Eiskönigin', 'Pailletten', 'Nikolausmütze'];   // erster Reiter
 const ZAHLENKRONEN = ['Zahlenkrone Klassik', 'Zahlenkrone Leo', 'Zahlenkrone Glitzer', 'Zahlenkrone Konfetti'];
 const AUFPREIS = preise['Zahlenpets Aufpreis'];
 
@@ -44,7 +43,7 @@ test.describe('Seite', () => {
 
   test('"ab"-Preise auf den Produktkarten passen zur Preisliste', async ({ page }) => {
     await openShop(page);
-    for (const v of [...NAMENSKRONEN, ...ANLASSKRONEN, ...ZAHLENKRONEN]) {
+    for (const v of [...NAMENSKRONEN, ...ZAHLENKRONEN]) {
       const min = Math.min(...Object.values(preise[v]));
       await expect(page.locator(`.prod-card[data-variant="${v}"] .prod-price`)).toHaveText('ab ' + euro(min));
     }
@@ -52,10 +51,9 @@ test.describe('Seite', () => {
 });
 
 test.describe('Namenskronen', () => {
-  for (const v of [...NAMENSKRONEN, ...ANLASSKRONEN]) {
+  for (const v of NAMENSKRONEN) {
     test(`${v}: Preis je Grösse stimmt`, async ({ page }) => {
       await openShop(page);
-      if (ANLASSKRONEN.includes(v)) await page.click('.mode-tab[data-mode="anlass"]');
       await page.click(`.chip[data-v="${v}"]`);
       for (const [groesse, preis] of Object.entries(preise[v])) {
         await page.click(`.szcard[data-s="${groesse}"]`);
@@ -80,7 +78,6 @@ test.describe('Namenskronen', () => {
 
   test('Farbmuster: Schwarz ist schwarz, Leo hat Flecken', async ({ page }) => {
     await openShop(page);
-    await page.click('.mode-tab[data-mode="anlass"]');
     await page.click('.chip[data-v="Edel & Wild"]');
     const bg = sel => page.locator(`#colorChips [data-c="${sel}"] .swatch`).evaluate(e => getComputedStyle(e).backgroundImage + '|' + getComputedStyle(e).backgroundColor);
     expect(await bg('Schwarz')).toContain('rgb(34, 32, 44)');
@@ -96,7 +93,6 @@ test.describe('Namenskronen', () => {
 
   test('Leo-Muster ohne Namensaufdruck', async ({ page }) => {
     await openShop(page);
-    await page.click('.mode-tab[data-mode="anlass"]');
     await page.click('.chip[data-v="Edel & Wild"]');
     await page.click('#colorChips [data-c="Leo Braun"]');
     await expect(page.locator('#nIn')).toBeDisabled();
@@ -105,29 +101,19 @@ test.describe('Namenskronen', () => {
   });
 });
 
-test.describe('Besondere Anlässe', () => {
-  test('Reiter zeigt nur Edel & Wild, Eiskönigin, Pailletten und Nikolausmütze', async ({ page }) => {
+test.describe('Winter und Pailletten', () => {
+  test('nur zwei Reiter, alle Kronen ohne Zahlenpads stehen im ersten', async ({ page }) => {
     await openShop(page);
-    await page.click('.mode-tab[data-mode="anlass"]');
-    await expect(page.locator('.mode-tab[data-mode="anlass"]')).toHaveAttribute('aria-checked', 'true');
-    for (const v of ANLASSKRONEN) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeVisible();
-    for (const v of [...NAMENSKRONEN, ...ZAHLENKRONEN]) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeHidden();
-    await expect(page.locator('.mode-price[data-ab-mode="anlass"]'))
-      .toHaveText('ab ' + euro(Math.min(...ANLASSKRONEN.flatMap(v => Object.values(preise[v])))));
+    await expect(page.locator('.mode-tab')).toHaveCount(2);
+    for (const v of NAMENSKRONEN) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeVisible();
   });
 
-  test('Produktkarte wechselt in den passenden Reiter', async ({ page }) => {
+  test('Eiskönigin und Pailletten ohne Namensaufdruck, Nikolausmütze mit Namen', async ({ page }) => {
     await openShop(page);
-    await page.click('.prod-card[data-variant="Pailletten"]');
-    await expect(page.locator('.mode-tab[data-mode="anlass"]')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.chip[data-v="Pailletten"]')).toHaveClass(/on/);
-  });
-
-  test('Pailletten ohne Namensaufdruck, Nikolausmütze mit Namen', async ({ page }) => {
-    await openShop(page);
-    await page.click('.mode-tab[data-mode="anlass"]');
-    await page.click('.chip[data-v="Pailletten"]');
-    await expect(page.locator('#nIn')).toBeDisabled();
+    for (const v of ['Eiskönigin', 'Pailletten']) {
+      await page.click(`.chip[data-v="${v}"]`);
+      await expect(page.locator('#nIn')).toBeDisabled();
+    }
     await page.click('.chip[data-v="Nikolausmütze"]');
     await expect(page.locator('#nIn')).toBeEnabled();
   });
@@ -139,7 +125,7 @@ test.describe('Zahlenkronen', () => {
     await page.click('.mode-tab[data-mode="zahl"]');
     await expect(page.locator('.mode-tab[data-mode="zahl"]')).toHaveAttribute('aria-checked', 'true');
     for (const v of ZAHLENKRONEN) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeVisible();
-    for (const v of [...NAMENSKRONEN, ...ANLASSKRONEN]) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeHidden();
+    for (const v of NAMENSKRONEN) await expect(page.locator(`.chip[data-v="${v}"]`)).toBeHidden();
     await expect(page.locator('#nIn')).toBeHidden();
     await page.click('.mode-tab[data-mode="name"]');
     await expect(page.locator('#nIn')).toBeVisible();
@@ -344,7 +330,7 @@ test.describe('Rechtliches', () => {
 
 test.describe('Preisliste', () => {
   test('Katalog: jede Krone hat vollständige Preise', async () => {
-    for (const v of [...NAMENSKRONEN, ...ANLASSKRONEN, ...ZAHLENKRONEN]) {
+    for (const v of [...NAMENSKRONEN, ...ZAHLENKRONEN]) {
       expect(preise[v], v).toBeTruthy();
       for (const p of Object.values(preise[v])) expect(p).toBeGreaterThan(0);
     }

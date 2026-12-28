@@ -95,7 +95,7 @@ test.describe('Katalog ⇔ Website', () => {
   async function konfiguratorAuswahl(page) {
     await openShop(page);
     const auswahl = {};
-    for (const mode of ['name', 'zahl', 'anlass']) {
+    for (const mode of ['name', 'zahl']) {
       await page.click(`.mode-tab[data-mode="${mode}"]`);
       const kronen = await page.$$eval(`.chip[data-v][data-mode="${mode}"]`, e => e.map(x => x.dataset.v));
       for (const v of kronen) {
