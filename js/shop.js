@@ -23,6 +23,9 @@ function esc(t) {
 // Betrag mit Euro-Zeichen: 12.5 → „12,50 €“
 function fmtEuro(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
 
+// Größe für die Anzeige: gespeichert wird „Gross + 6 Pets“ (feste Kennung in Warenkorb, Tabelle und Preisprüfung), gelesen „Gross + 6 Pads“
+const groesseText = g => String(g || '').replace(/(\+ \d+) Pets?\b/g, '$1 Pads');
+
 // Preis eines Warenkorb-Artikels immer aus der Preisliste berechnen – nie dem gespeicherten Wert trauen
 function priceFor(item) {
   const m = /^(.+?) \+ (\d+) Pets$/.exec(item.size || '');
@@ -101,7 +104,7 @@ function renderCart() {
       </div>
       <div class="cart-item-body">
         <div class="cart-item-name">${esc(item.variant)}</div>
-        <div class="cart-item-meta">${esc(item.color)} · ${esc(item.size)}</div>
+        <div class="cart-item-meta">${esc(item.color)} · ${esc(groesseText(item.size))}</div>
         ${itemPers(item) ? `<div class="cart-item-personalisierung">${esc(itemPers(item))}</div>` : `<div class="cart-item-meta">Ohne Namen</div>`}
         ${weg[idx] ? '<div class="cart-item-weg">Ausverkauft – auf Anfrage</div>' : ''}
         <div class="cart-item-price">${fmtEuro(item.price)}</div>
@@ -132,7 +135,7 @@ function addToCart() {
   if (wahlAusverkauft()) { updateVerfuegbar(); return; }
   if (isZahl()) {
     if (state.numbers.length < state.pets) {
-      alert(`Bitte wähle unter Schritt 4 noch ${state.pets - state.numbers.length} Zahl(en) für deine ${state.pets} Zahlenpets.`);
+      alert(`Bitte wähle unter Schritt 4 noch ${state.pets - state.numbers.length} Zahl(en) für deine ${state.pets} Zahlenpads.`);
       document.getElementById('petSlots').scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -170,7 +173,7 @@ function addToCart() {
 function buildCartSummaryHTML(total) {
   return cart.map(i =>
     `<div style="padding:4px 0;border-bottom:0.5px solid #e8ddd4;font-size:12px">
-      <strong>${esc(i.variant)}</strong> · ${esc(i.color)} · ${esc(i.size)}
+      <strong>${esc(i.variant)}</strong> · ${esc(i.color)} · ${esc(groesseText(i.size))}
       ${itemPers(i) ? `· <span style="color:#729599;letter-spacing:2px">${esc(itemPers(i))}</span>` : '· ohne Namen'}
       <span style="float:right;font-weight:700">${fmtEuro(i.price)}</span>
     </div>`
@@ -200,7 +203,7 @@ function sendOrderEmails(details, total) {
     widerruf_link: 'https://kronenwelt.de/widerruf.html'
   };
   try {
-    emailjs.send('service_vwuvctq', 'template_wihnwzo', emailParams)
+    emailjs.send('service_vwuvctq', 'template_wihnwzo', { ...emailParams, groesse: groesseText(emailParams.groesse) })
       .catch(err => console.warn('EmailJS Sara fehlgeschlagen:', err));
   } catch (err) { console.warn('EmailJS nicht geladen:', err); }
   return { ...emailParams, lieferadresse };
@@ -244,7 +247,7 @@ function dankeZeigen(vorname, email, artikel, summe) {
     + esc(email || 'deine E-Mail-Adresse') + '</b>.';
   $('dankeDatum').textContent = tagKurz(new Date());
   $('dankePositionen').innerHTML = artikel.map(i => `<div class="danke-pos"><div>${esc(i.variant)}
-      <small>${esc(i.color)} · ${esc(i.size)}${itemPers(i) ? ` · <em>${esc(itemPers(i))}</em>` : ''}</small></div>
+      <small>${esc(i.color)} · ${esc(groesseText(i.size))}${itemPers(i) ? ` · <em>${esc(itemPers(i))}</em>` : ''}</small></div>
       <div>${typeof i.price === 'number' ? fmtEuro(i.price) : ''}</div></div>`).join('');
   $('dankeSumme').innerHTML = (typeof summe === 'number' ? fmtEuro(summe) : '') + '<small>· PayPal</small>';
   const n = artikel.length;
@@ -292,7 +295,7 @@ async function startCartCheckout(method) {
   if (cart.length === 0) return;
 
   const total = cart.reduce((s, i) => s + i.price, 0);
-  const desc  = cart.map(i => `${i.variant} ${i.color} ${i.size} ${itemPers(i) ? '"' + itemPers(i) + '"' : 'ohne Namen'}`).join(' | ');
+  const desc  = cart.map(i => `${i.variant} ${i.color} ${groesseText(i.size)} ${itemPers(i) ? '"' + itemPers(i) + '"' : 'ohne Namen'}`).join(' | ');
   closeCart();
 
   // PayPal (default)
@@ -463,7 +466,7 @@ document.addEventListener('keydown', e => {
 const VARIANTEN = {};   // Inhalt kommt aus katalog.json (Notfall-Stand: js/katalog-notfall.js)
 // pet: [Farbe des Zahlenpads, Farbe der Zahl] – wird in Auswahl, Vorschau und Farb-Chips verwendet
 
-/* Aufpreis je Anzahl Zahlenpets (Grundpreis in PRICES gilt für 3 Pets).
+/* Aufpreis je Anzahl Zahlenpads (Grundpreis in PRICES gilt für 3 Pads).
    Wird in katalog.json → optionen.zahlenpets (Admin: Preise) gepflegt; das hier ist nur der Fallback. */
 const PET_AUFPREIS = { 3: 0, 6: 3, 9: 6 };
 function petAufpreis(n) {
@@ -768,7 +771,7 @@ const state = {
   sc:      '#a05070',
   dot:     '#c07090',
   name:    '',
-  pets:    3,     // Zahlenkronen: Anzahl Zahlenpets
+  pets:    3,     // Zahlenkronen: Anzahl Zahlenpads
   numbers: []     // Zahlenkronen: gewählte Zahlen
 };
 
@@ -986,7 +989,7 @@ function renderPets() {
   if (st) {
     st.classList.toggle('ok', full);
     st.textContent = full
-      ? `✓ Alle ${state.pets} Zahlen gewählt – zum Ändern ein Pet antippen.`
+      ? `✓ Alle ${state.pets} Zahlen gewählt – zum Ändern ein Pad antippen.`
       : `${state.numbers.length} von ${state.pets} Zahlen gewählt`;
   }
 }

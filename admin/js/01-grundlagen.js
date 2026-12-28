@@ -22,7 +22,9 @@ const datumIso  = d => d.getFullYear() + '-' + zweistellig(d.getMonth() + 1) + '
 let VARIANTEN_LIST = [];
 const groessenFuer = v => { const p = katalogProdukt(v); return p ? p.merkmale.groesse.map(g => g.wert) : []; };
 const isZahlVariante = v => { const p = katalogProdukt(v); return !!p && (p.optionen || []).includes('zahlenpets'); };
-// Aufpreis für mehr Zahlenpets (Grundpreis = inkl. 3 Pets)
+// Größe für die Anzeige: gespeichert wird „Gross + 6 Pets“ (feste Kennung), gelesen „Gross + 6 Pads“
+const groesseText = g => String(g || '').replace(/(\+ \d+) Pets?\b/g, '$1 Pads');
+// Aufpreis für mehr Zahlenpads (Grundpreis = inkl. 3 Pads); die Schlüssel mit „Pets“ bleiben, sie sind nur intern
 const AUFPREIS_KEY  = 'Zahlenpets Aufpreis';
 const AUFPREIS_OPTS = ['6 Pets', '9 Pets'];
 

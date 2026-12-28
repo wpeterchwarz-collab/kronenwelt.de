@@ -28,7 +28,7 @@ test.describe('Schnittstelle: Zugang', () => {
 
   test('ping meldet Version und Tabelle, unbekannte Aktion wird abgelehnt', async () => {
     const { post } = umgebung([]);
-    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.18', tabelle: 'Kronenwelt Bestellungen' });
+    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.19', tabelle: 'Kronenwelt Bestellungen' });
     expect(post({ aktion: 'loeschen', schluessel: S })).toEqual({ ok: false, fehler: 'unbekannte_aktion' });
   });
 });
@@ -485,6 +485,13 @@ test.describe('Schnittstelle: Bestellbestätigung und Versandmail', () => {
     expect(m.body).not.toContain('Deutschland');
     for (const x of [m.body, m.htmlBody]) { expect(x).not.toMatch(/[─━]{3,}/); expect(x).not.toContain('freuen uns werden'); expect(x).not.toContain('EmailJS'); }
     expect(m.htmlBody).toContain('max-width:560px');                     // passt aufs Handy
+  });
+
+  test('Zahlenkrone: in der Mail stehen „Pads“, in der Tabelle bleibt „+ 6 Pets“', async () => {
+    const { post, mails, daten } = umgebung([], S);
+    post({ ...bestellung, variante: ZAHL.name, farbe: ZAHL.merkmale.farbe[0].wert, groesse: 'Gross + 6 Pets', hundename: '1 2 3 4 5 6', preis: String(preisVon(ZAHL.name, 'Gross') + AUFPREIS6) });
+    expect(daten[1][spalte(daten, 'Grösse')]).toBe('Gross + 6 Pets');
+    for (const x of [mails[0].body, mails[0].htmlBody]) { expect(x).toContain('Gross + 6 Pads'); expect(x).not.toContain('Pets'); }
   });
 
   test('ohne Bitte des Shops (alte Shop-Seite) schickt die Tabelle keine Bestätigung', async () => {

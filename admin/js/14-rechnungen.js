@@ -109,7 +109,7 @@ function rechnungPositionenAus(b, mk) {
   const pos = positionen(b);
   const mkZu = mkJePosition(b, pos, mk);
   const liste = pos.map((p, i) => {
-    const teile = [p.farbe, p.groesse ? 'Größe ' + p.groesse : ''].filter(Boolean).join(', ');
+    const teile = [p.farbe, p.groesse ? 'Größe ' + groesseText(p.groesse) : ''].filter(Boolean).join(', ');
     // „Handgemachte Hundekrone“ nur bei Kronen aus dem Katalog; andere Artikel (z. B. Traumfänger) mit ihrer eigenen Bezeichnung
     const krone = istKatalogKrone(p.variante);
     let text = (krone ? 'Handgemachte Hundekrone ' + p.variante : p.variante && p.variante !== SONSTIGES ? p.variante : 'Handgemachter Artikel') + (teile ? ', ' + teile : '');

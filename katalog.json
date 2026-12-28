@@ -37,7 +37,7 @@
   },
   "optionen": {
     "zahlenpets": {
-      "name": "Anzahl Zahlenpets",
+      "name": "Anzahl Zahlenpads",
       "werte": [
         {
           "wert": 3,
@@ -759,7 +759,7 @@
         ],
         "typ": "zahl",
         "naht": false,
-        "farbLabel": "Farbe der Zahlenpets wählen"
+        "farbLabel": "Farbe der Zahlenpads wählen"
       }
     },
     {
