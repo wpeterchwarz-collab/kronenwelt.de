@@ -137,7 +137,7 @@ test('Webshop-Bestellung schickt die Artikelnummern mit, die Tabelle bucht das L
 
 test('Zahlenkrone mit 6 Pets: Artikelnummer ohne Pets, Lager bucht die Krone ab', async ({ page }) => {
   await openShop(page);
-  const zahl = katalog.produkte.find(p => (p.optionen || []).includes('zahlenpets'));
+  const zahl = katalog.produkte.find(p => (p.optionen || []).includes('zahlenpets') && p.merkmale.farbe[0].lager);   // z. B. Leo: Farbe = nur die Pads
   await page.click('.mode-tab[data-mode="zahl"]');
   await page.click(`.chip[data-v="${zahl.name}"]`);
   await page.click('#petCount [data-p="6"]');

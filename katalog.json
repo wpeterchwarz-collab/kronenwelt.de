@@ -617,10 +617,6 @@
                 "#d48aa4",
                 "#ffffff"
               ]
-            },
-            "lager": {
-              "kuerzel": "BASIS",
-              "name": "ohne Zahlenpads"
             }
           },
           {
@@ -636,10 +632,6 @@
                 "#9a9590",
                 "#ffffff"
               ]
-            },
-            "lager": {
-              "kuerzel": "BASIS",
-              "name": "ohne Zahlenpads"
             }
           },
           {
@@ -655,10 +647,6 @@
                 "#3d8080",
                 "#ffffff"
               ]
-            },
-            "lager": {
-              "kuerzel": "BASIS",
-              "name": "ohne Zahlenpads"
             }
           }
         ],

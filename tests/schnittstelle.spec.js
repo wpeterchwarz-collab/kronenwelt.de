@@ -876,13 +876,13 @@ test.describe('Schnittstelle: Etsy (ab 1.9)', () => {
     expect(z[lager[0].indexOf('Menge')]).toBe(-2);
   });
 
-  test('Zahlenkrone: Etsy-SKU mit Farbe wird zur Lager-Nummer (BASIS), Farbe bleibt erhalten', async () => {
-    const t = { title: 'Zahlenkrone', quantity: 1, sku: 'KR-ZKLASSIK-MINT-KL', variations: [] };
-    const u = umgebung([], S, { etsy: { receipts: [receipt(333, { transactions: [t] })] } });
+  test('Zahlenkrone: Etsy-SKU mit Farbe wird zur Lager-Nummer (BRAUN), Farbe bleibt erhalten', async () => {
+    const t = { title: 'Zahlenkrone', quantity: 1, sku: 'KR-ZLEO-SCHWARZ-KL', variations: [] }, k = { title: 'Zahlenkrone', quantity: 1, sku: 'KR-ZKLASSIK-MINT-KL', variations: [] };
+    const u = umgebung([], S, { etsy: { receipts: [receipt(333, { transactions: [t, k] })] } });
     verbinden(u); etsyAb(u);
     u.post({ aktion: 'etsyAbruf', schluessel: S });
     expect(u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0])
-      .toMatchObject({ variante: 'Zahlenkrone Klassik', farbe: 'Mint', groesse: 'Klein', artikel: 'KR-ZKLASSIK-BASIS-KL' });
+      .toMatchObject({ variante: 'Zahlenkrone Leo, Zahlenkrone Klassik', farbe: 'Schwarz / Zahlen gold, Mint', groesse: 'Klein, Klein', artikel: 'KR-ZLEO-BRAUN-KL, KR-ZKLASSIK-MINT-KL' });
   });
 
   test('jede Etsy-Bestellung nur einmal – auch wenn Sara sie schon von Hand mit Plattform-Nr. eingetragen hat', async () => {
