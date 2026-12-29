@@ -7,11 +7,14 @@ const OHNE_BROWSER = /schnittstelle\.spec\.js$/;
 module.exports = defineConfig({
   testDir: 'tests',
   timeout: 30000,
+  fullyParallel: true,                           // auch die Tests einer Datei gleichzeitig (admin.spec.js ist die größte)
+  workers: process.env.CI ? 4 : undefined,       // GitHub-Rechner haben 4 Kerne
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4173',
-    trace: 'retain-on-failure',
+    // Aufzeichnung nur beim zweiten Versuch: jeden Test mitzuschneiden kostet viel Rechenzeit
+    trace: 'on-first-retry',
   },
   // Die Schnittstellen-Tests brauchen keinen Browser (echter Code.gs in Node) → nur einmal laufen lassen,
   // nicht doppelt in Desktop- und Handy-Größe.

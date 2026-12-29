@@ -7,7 +7,7 @@
 // = ein neuer Eintrag hier + ein <div id="tab-…" class="content">. Navigation, Unterreiter
 // und Adresszeile (#produkte/medien) bauen sich daraus von selbst.
 // ============================================================
-const ADMIN_VERSION = '1.23';
+const ADMIN_VERSION = '1.24';
 const ADMIN_NEU = 'Nur noch ein Lager: Etsy- und Amazon-Verkäufe buchen aus „Markt & Webshop“ ab (sobald die Schnittstelle 1.17 bereitgestellt ist).';
 
 // Shops: jede Bestellung gehört zu einem Shop (Farbe in Listen). Ein weiterer Shop = ein Eintrag hier.
