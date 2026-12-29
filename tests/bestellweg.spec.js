@@ -144,9 +144,11 @@ test('Zahlenkrone mit 6 Pets: Artikelnummer ohne Pets, Lager bucht die Krone ab'
   await page.click('#petCount [data-p="6"]');
   for (const z of ['1', '2', '3', '4', '5', '6']) await page.click(`#petPad .pet-key >> text="${z}"`);
   await page.click('.btn-add-cart');
-  await expect(page.locator('.cart-item-meta').first()).toContainText('+ 6 Pets');
+  await expect(page.locator('.cart-item-meta').first()).toContainText('+ 6 Pads');
   const [[v, c, g]] = await page.evaluate(() => cart.map(i => [i.variant, i.color, i.size]));
   const body = await bezahlen(page);
+  expect(body.groesse).toBe(g);                 // angezeigt werden „Pads“, gespeichert bleibt die feste Kennung „Pets“
+  expect(g).toMatch(/ \+ 6 Pets$/);
   // Zahlenkronen liegen im Lager ohne Pads: Farbteil der Artikelnummer ist der Lagerartikel
   const zp = katalog.produkte.find(x => x.name === v), lagerKz = zp.merkmale.farbe.find(f => f.wert === c).lager.kuerzel;
   expect(body.artikel).toBe(['KR', zp.kuerzel, lagerKz, katalog.merkmale.groesse.werte.find(x => x.wert === g.replace(/\s*\+.*$/, '')).kuerzel].join('-'));

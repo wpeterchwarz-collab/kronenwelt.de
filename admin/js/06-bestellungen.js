@@ -186,7 +186,7 @@ function bestellKarte(b) {
   const mailMoeglich = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email || '');
   const nr = jsArg(b.nr), id = esc(b.nr);
   const kanalStil = typeof kisteStil === 'function' && kisteFuerKanal(b.kanal) ? kisteStil(kisteFuerKanal(b.kanal)) : '';
-  const posZeile = x => esc(x.variante + ' · ' + x.farbe + ' · ' + x.groesse) + (x.pers && x.pers !== 'ohne Namen' ? ' <em>„' + esc(x.pers) + '“</em>' : '');
+  const posZeile = x => esc(x.variante + ' · ' + x.farbe + ' · ' + groesseText(x.groesse)) + (x.pers && x.pers !== 'ohne Namen' ? ' <em>„' + esc(x.pers) + '“</em>' : '');
   const wt = offen ? werktageSeit(b.datum) : null;
   const alter = wt == null ? '' : `<div class="best-alter ${wt >= LIEFERZEIT_WARNUNG && !markt ? 'warn' : ''}">${wt === 0 ? 'heute bestellt'
     : 'seit ' + wt + (wt === 1 ? ' Werktag' : ' Werktagen') + ' offen'}${wt >= LIEFERZEIT_WARNUNG && !markt ? ' · bitte bald versenden' : ''}</div>`;
@@ -257,7 +257,7 @@ function bestellKarte(b) {
       <div class="best-body">
         <div class="best-schritt">${zahlungBox}${schritte}${naechster}</div>
         <dl class="best-details">
-          <div class="best-artikel was-naehen"><dt>${offen ? 'Was zu tun ist' : 'Artikel'}</dt><dd><ul>${pos.map(x => `<li>${esc(x.variante)} · ${esc(x.farbe)} · ${esc(x.groesse)} · <em>${esc(persText(x.pers))}</em></li>`).join('')}</ul></dd></div>
+          <div class="best-artikel was-naehen"><dt>${offen ? 'Was zu tun ist' : 'Artikel'}</dt><dd><ul>${pos.map(x => `<li>${esc(x.variante)} · ${esc(x.farbe)} · ${esc(groesseText(x.groesse))} · <em>${esc(persText(x.pers))}</em></li>`).join('')}</ul></dd></div>
           <div><dt>Lieferadresse</dt><dd>${b.adresse ? esc(b.kunde) + '<br>' + esc(adresseSauber(b.adresse)).replace(/, /g, '<br>')
             + `<br><button class="kopier-knopf" onclick="adresseKopieren(${nr})">Adresse kopieren</button>` : '–'}</dd></div>
           <div><dt>Kontakt</dt><dd>${b.email ? `<a href="mailto:${esc(b.email)}?subject=${encodeURIComponent('Deine Bestellung ' + b.nr)}">${esc(b.email)}</a>` : '–'}</dd></div>
@@ -666,7 +666,7 @@ function renderFormular() {
           <div><label>Krone</label><select onchange="positionFeld(${i}, 'variante', this.value)">${opt(kronenListe().concat([SONSTIGES]), p.variante)}</select></div>
           <div><label>Farbe</label><select onchange="positionFeld(${i}, 'farbe', this.value)">${opt(MEDIEN_VARIANTEN[p.variante].farben, p.farbe)}</select></div>
           <div><label>Größe</label><select onchange="positionFeld(${i}, 'groesse', this.value)">${opt(groessenFuer(p.variante), p.groesse)}</select></div>
-          <div><label>Pets</label>${isZahlVariante(p.variante)
+          <div><label>Pads</label>${isZahlVariante(p.variante)
             ? `<select onchange="positionFeld(${i}, 'pets', this.value)">${[3, 6, 9].map(n => `<option value="${n}" ${n === p.pets ? 'selected' : ''}>${n}</option>`).join('')}</select>`
             : '<select disabled><option>–</option></select>'}</div>
           <div><label>${isZahlVariante(p.variante) ? 'Zahlen' : 'Name'}</label><input type="text" maxlength="20" value="${esc(p.pers)}" placeholder="${isZahlVariante(p.variante) ? '1 2 3' : 'ohne Namen'}" oninput="formular.positionen[${i}].pers=this.value"></div>

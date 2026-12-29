@@ -19,6 +19,7 @@
       Zeilen bleiben im Blatt stehen, zählen aber nicht mehr mit (alles wurde vorher neu gezählt).
       Ab 1.18: Der Shop fragt mit der Aktion „verfuegbar“ (ohne Schlüssel) nach, welche Kronen da sind. Ist eine Krone
       nicht auf Lager, zeigt er „Ausverkauft – auf Anfrage“ statt „In den Warenkorb“.
+      Ab 1.19: In Mails an Kunden heißt es „6 Pads“ statt „6 Pets“ (groesseText). In der Tabelle bleibt „+ 6 Pets“ stehen.
 
    4) Zahlung prüfen: Jede Shop-Bestellung bringt die PayPal-Nummer mit. Die Schnittstelle fragt bei
       PayPal nach, ob genau diese Zahlung abgeschlossen ist, und rechnet den Preis selbst aus katalog.json
@@ -75,7 +76,7 @@
    ============================================================ */
 
 const SHEET_NAME = 'Bestellungen';
-const SCHNITTSTELLE_VERSION = '1.18';
+const SCHNITTSTELLE_VERSION = '1.19';
 const SPALTEN = [
   'Datum', 'Uhrzeit', 'Bestellnr.',
   'Variante', 'Farbe', 'Grösse', 'Personalisierung',
@@ -937,6 +938,9 @@ const M = { tinte: '#263234', grau: '#5f6d6e', hell: '#8a9596', linie: '#e6e2dc'
 
 function vornameVon(b) { return (String(b.kunde || '').trim().split(/\s+/)[0]) || ''; }
 
+// Größe für die Anzeige: „Gross + 6 Pets“ (so in der Tabelle, Grundlage der Preisprüfung) → „Gross + 6 Pads“
+function groesseText(g) { return String(g || '').replace(/(\+ \d+) Pets?\b/g, '$1 Pads'); }
+
 // Eine Krone je Zeile: { name, details, pers, preis }
 function positionenListe(b) {
   const t = function (x, sep) { return String(x || '').split(sep).map(function (y) { return y.trim(); }); };
@@ -944,10 +948,10 @@ function positionenListe(b) {
   const gleich = v.length === f.length && v.length === g.length;
   let preise = null;
   try { preise = einzelpreise(b); } catch (e) { preise = null; }       // ohne Katalog: Liste ohne Einzelpreise
-  if (!gleich) return [{ name: b.variante, details: [b.farbe, b.groesse].filter(Boolean).join(' · '), pers: b.personalisierung, preis: null }];
+  if (!gleich) return [{ name: b.variante, details: [b.farbe, groesseText(b.groesse)].filter(Boolean).join(' · '), pers: b.personalisierung, preis: null }];
   return v.map(function (x, i) {
     const pers = p.length === v.length ? p[i] : (i === 0 ? b.personalisierung : '');
-    return { name: x, details: [f[i], g[i]].filter(Boolean).join(' · '), pers: pers && pers !== 'ohne Namen' ? pers : '',
+    return { name: x, details: [f[i], groesseText(g[i])].filter(Boolean).join(' · '), pers: pers && pers !== 'ohne Namen' ? pers : '',
       preis: preise && preise.length === v.length ? preise[i] : null };
   });
 }
@@ -1076,7 +1080,7 @@ function sendeStornomail(b, nachricht) {
     '<div style="height:8px;"></div>' + mailPositionen(pos, false);
   const text = nachricht + '\n\n' + [
     'Stornierte Bestellung: ' + b.nr + ' vom ' + b.datum + ' (' + euroText(b.preis) + ')',
-    positionenText(b).map(function (p) { return '- ' + p; }).join('\n'), '', '--',
+    positionenText(b).map(function (p) { return '- ' + groesseText(p); }).join('\n'), '', '--',
     'Sternenstaubhandmade · Inhaberin Sara Schwarz · Vogesenweg 8 · 75045 Walzbachtal · ' + SHOP_EMAIL
   ].join('\n');
   const html = mailLayout({ titel: betreff, vorschau: 'Bestellung ' + b.nr + ' wurde storniert.', inhalt: inhalt, fussRecht: false });
@@ -1104,7 +1108,7 @@ function sendeVersandmail(b) {
   const text = [
     'Hallo ' + (vorname || '') + ',', '',
     'deine Bestellung ' + b.nr + ' ist heute an DHL übergeben worden:',
-    positionenText(b).map(function (p) { return '- ' + p; }).join('\n'), '',
+    positionenText(b).map(function (p) { return '- ' + groesseText(p); }).join('\n'), '',
     b.sendungsnummer ? 'DHL-Sendungsnummer: ' + b.sendungsnummer + '\nSendung verfolgen: ' + link : 'Das Paket ist ohne Sendungsnummer unterwegs.', '',
     'Lieferadresse:', adresseZeilen(b).join('\n'), '',
     'Viel Freude mit der Krone! Wir freuen uns über ein Foto von deinem Hund (Instagram: @' + INSTAGRAM + ').',
