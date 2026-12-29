@@ -7,7 +7,7 @@
 // = ein neuer Eintrag hier + ein <div id="tab-…" class="content">. Navigation, Unterreiter
 // und Adresszeile (#produkte/medien) bauen sich daraus von selbst.
 // ============================================================
-const ADMIN_VERSION = '1.24';
+const ADMIN_VERSION = '1.25';
 const ADMIN_NEU = 'Die austauschbaren Zahlen heißen jetzt überall „Zahlenpads“ (kurz „Pads“).';
 
 // Shops: jede Bestellung gehört zu einem Shop (Farbe in Listen). Ein weiterer Shop = ein Eintrag hier.

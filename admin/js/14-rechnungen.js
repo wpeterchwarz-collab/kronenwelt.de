@@ -610,7 +610,10 @@ function druckAnsicht(html, drucken) {
   o.querySelector('[data-druck="los"]').onclick = los;
   o.querySelector('[data-druck="zu"]').onclick = druckAnsichtZu;
   o.addEventListener('click', e => e.stopPropagation());          // nicht das Rechnungsmenü-Schließen auslösen
-  f.addEventListener('load', () => { if (drucken) setTimeout(los, 150); }, { once: true });
+  f.addEventListener('load', () => {
+    f.contentDocument.addEventListener('keydown', e => { if (e.key === 'Escape') druckAnsichtZu(); });   // nach dem Drucken liegt der Fokus in der Rechnung
+    if (drucken) setTimeout(los, 150);
+  }, { once: true });
   f.srcdoc = html;
   return o;
 }
