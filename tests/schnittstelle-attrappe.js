@@ -46,6 +46,7 @@ function umgebung(zeilen, schluessel = 'GEHEIM123', { kopf = KOPF, blaetter = {}
   // drive = { dateien: ['Rechnung R-01271.pdf', …], unter: { '2025': ['…'] } } → PAPIERKRAM_ORDNER ist gesetzt
   // github = { dateien: { 'katalog.json': '…' } } → GITHUB_TOKEN ist gesetzt; cloudinary: true → CLOUDINARY_KEY/SECRET gesetzt
   // etsy = { receipts: [Etsy-Bestellungen], listings: [Etsy-Artikel], shop: 4711, falsch: true (Anmeldung scheitert), abgelaufen: true (Zugriffs-Token ungültig) }
+  //        deutsch: { Etsy-Nr.: deutscher Titel } → Antwort auf /listings/<Nr.>?language=de, sonst 404
   //        → ETSY_KEYSTRING/ETSY_SECRET sind gesetzt; etsy.tokenAbrufe zählt die Token-Anfragen
   //        zweiter Shop: etsy.zwei = { receipts, listings, shop: 4712 } → ETSY2_KEYSTRING/ETSY2_SECRET sind gesetzt
   // paypal = { orders: { ID: PayPal-Antwort }, falsch: true (Anmeldung scheitert) } → PAYPAL_CLIENT_ID/SECRET sind gesetzt
@@ -118,6 +119,8 @@ function umgebung(zeilen, schluessel = 'GEHEIM123', { kopf = KOPF, blaetter = {}
         const alle = quelle.listings || [];
         return antwortVon(200, { count: alle.length, results: alle.slice(Number(l[1]), Number(l[1]) + (etsy.seite || 100)) });
       }
+      const t = /^\/application\/listings\/(\d+)\?language=de$/.exec(pfad);
+      if (t && (quelle.deutsch || {})[t[1]]) return antwortVon(200, { listing_id: Number(t[1]), title: quelle.deutsch[t[1]] });
       return antwortVon(404, { error: 'not found' });
     }
     if (/\/v1\/oauth2\/token$/.test(url)) return paypal && !paypal.falsch ? antwortVon(200, { access_token: 'TOKEN', expires_in: 32400 }) : antwortVon(401, { error: 'invalid_client' });

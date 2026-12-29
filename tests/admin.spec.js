@@ -1320,12 +1320,13 @@ test.describe('Admin: MK-Seriennummern', () => {
     const k = page.locator(`.best[data-nr="${nr}"]`);
     await k.locator('summary').first().click();
     await expect(k.locator('.was-naehen li')).toHaveCount(3);
+    await expect(k.locator('.was-naehen li').first()).toContainText('Kleiner Traumfänger / natürlich schön');
     await expect(k.locator('.serien')).toHaveCount(0);                        // Traumfänger: keine MK-Nummer
     await k.getByRole('button', { name: 'Rechnungsvorschau' }).click();
     const zeilen = page.frameLocator('#druckAnsicht iframe').locator('tbody tr');
     await expect(zeilen).toHaveCount(3);
     for (let i = 0; i < 3; i++) {
-      await expect(zeilen.nth(i)).toContainText('Small dreamcatcher / naturally beautiful');
+      await expect(zeilen.nth(i)).toContainText('Kleiner Traumfänger / natürlich schön');   // auf Deutsch, auch wenn Etsy Englisch liefert
       await expect(zeilen.nth(i)).not.toContainText(/Größe|Personalisierung|,\s*,/);
       await expect(zeilen.nth(i)).toContainText('12,00');
     }

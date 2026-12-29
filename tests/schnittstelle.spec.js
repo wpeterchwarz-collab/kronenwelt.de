@@ -28,7 +28,7 @@ test.describe('Schnittstelle: Zugang', () => {
 
   test('ping meldet Version und Tabelle, unbekannte Aktion wird abgelehnt', async () => {
     const { post } = umgebung([]);
-    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.18', tabelle: 'Kronenwelt Bestellungen' });
+    expect(post({ aktion: 'ping', schluessel: S })).toMatchObject({ ok: true, version: '1.19', tabelle: 'Kronenwelt Bestellungen' });
     expect(post({ aktion: 'loeschen', schluessel: S })).toEqual({ ok: false, fehler: 'unbekannte_aktion' });
   });
 });
@@ -485,6 +485,13 @@ test.describe('Schnittstelle: Bestellbestätigung und Versandmail', () => {
     expect(m.body).not.toContain('Deutschland');
     for (const x of [m.body, m.htmlBody]) { expect(x).not.toMatch(/[─━]{3,}/); expect(x).not.toContain('freuen uns werden'); expect(x).not.toContain('EmailJS'); }
     expect(m.htmlBody).toContain('max-width:560px');                     // passt aufs Handy
+  });
+
+  test('Zahlenkrone: in der Mail stehen „Pads“, in der Tabelle bleibt „+ 6 Pets“', async () => {
+    const { post, mails, daten } = umgebung([], S);
+    post({ ...bestellung, variante: ZAHL.name, farbe: ZAHL.merkmale.farbe[0].wert, groesse: 'Gross + 6 Pets', hundename: '1 2 3 4 5 6', preis: String(preisVon(ZAHL.name, 'Gross') + AUFPREIS6) });
+    expect(daten[1][spalte(daten, 'Grösse')]).toBe('Gross + 6 Pets');
+    for (const x of [mails[0].body, mails[0].htmlBody]) { expect(x).toContain('Gross + 6 Pads'); expect(x).not.toContain('Pets'); }
   });
 
   test('ohne Bitte des Shops (alte Shop-Seite) schickt die Tabelle keine Bestätigung', async () => {
@@ -1076,6 +1083,61 @@ test.describe('Schnittstelle: Etsy (ab 1.9)', () => {
     expect(b.variante).toBe('Nikolausmütze, Ganz neuer Artikel / noch nie gesehen');
     expect(b.farbe).toMatch(/^Rot,/);
     expect(zeile(u, 99)).toMatchObject({ krone: '', hinweis: expect.stringContaining('Bitte Krone') });
+  });
+
+  // ---- Etsy liefert auf Englisch (1.19) ----
+  const wahl = (name, wert) => ({ formatted_name: name, formatted_value: wert });
+
+  test('englische Bestellung: deutscher Titel von Etsy, Farbe und Größe übersetzt, Wunschtext bleibt', async () => {
+    const t = position(70, 'Dreamcatcher with feathers, wall decor', [wahl('Color', 'Black'), wahl('Size', 'Large'), wahl('Personalization', 'Black Dog')]);
+    const etsy = { receipts: [receipt(601, { transactions: [t] })], deutsch: { 70: 'Traumfänger mit Federn, Wanddeko Boho' } };
+    const u = umgebung([], S, { etsy });
+    verbinden(u); etsyAb(u);
+    expect(u.post({ aktion: 'etsyAbruf', schluessel: S }).neu).toBe(1);
+    expect(u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0]).toMatchObject({
+      variante: 'Traumfänger mit Federn / Wanddeko Boho', farbe: 'Schwarz', groesse: 'Gross', personalisierung: 'Black Dog' });
+    expect(u.blatt('Bestellungen')[1]).toContain('Traumfänger mit Federn / Wanddeko Boho');          // schon in der Tabelle deutsch
+    expect(u.blatt('Etsy-Artikel').find(x => x[0] === '70')[1]).toBe('Traumfänger mit Federn, Wanddeko Boho');
+  });
+
+  test('Etsy gibt keinen deutschen Titel her: Wortliste übersetzt, die Bestellung kommt trotzdem an', async () => {
+    const u = umgebung([], S, { etsy: { receipts: [receipt(602, { transactions: [
+      position(71, 'Handmade dream catcher, white', []), position(72, 'Personalized dog crown for birthday', [])] })] } });
+    verbinden(u); etsyAb(u);
+    expect(u.post({ aktion: 'etsyAbruf', schluessel: S }).neu).toBe(1);
+    expect(u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0].variante)
+      .toBe('Handgemachter Traumfänger / weiß, Personalisierte Hundekrone für Geburtstag');
+  });
+
+  test('zugeordnete Krone mit englischer Größe und Farbe: Katalogname und Lagerbuchung stimmen', async () => {
+    const leo = position(17, 'Crown with leo pattern', [wahl('Size', 'Small'), wahl('Leo pattern', 'Large pattern')]);
+    const klassik = position(20, 'Handmade dog crown', [wahl('Size', 'Large + 3 Pet'), wahl('Color', 'Pink')]);
+    const listings = LISTE.concat(artikel(20, 'Handgemachte Hundekrone, drei Farben zur Auswahl, mit austauschbaren Zahlen nach Wahl, perfekt für Geburtstag und Fotoshooting mit Hund', 18));
+    const u = umgebung([], S, { etsy: { listings, receipts: [receipt(603, { transactions: [leo, klassik] })] } });
+    verbinden(u); etsyAb(u);
+    u.post({ aktion: 'etsyArtikel', schluessel: S });
+    u.post({ aktion: 'etsyAbruf', schluessel: S });
+    const b = u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen[0];
+    expect(b).toMatchObject({ variante: 'Edel & Wild, Zahlenkrone Klassik', farbe: 'Leopard, Rosa', groesse: 'Klein, Gross + 3 Pet', kiste: 'Markt & Webshop' });
+    expect(b.artikel).toMatch(/^KR-EDEL-LEOPARD-KL, KR-ZKLASSIK-[A-Z]+-GR$/);
+  });
+
+  test('ältere englische Zeilen: Etsy wird beim Lesen übersetzt, Tabelle und andere Kanäle bleiben unverändert', async () => {
+    const kopf = KOPF.concat(['Status', 'Kanal']);
+    const alt = kanal => { const z = BESTELLUNG.slice(); z[2] = 'MK-ALT-' + kanal; z[3] = 'Dreamcatcher / boho, Dog Crown'; z[4] = 'White, Dark blue'; z[5] = ', Large'; z[6] = 'Red | Blue'; return z.concat(['Neu', kanal]); };
+    const u = umgebung([alt('Etsy'), alt('Markt')], S, { kopf });
+    const liste = u.post({ aktion: 'bestellungen', schluessel: S }).bestellungen;
+    expect(liste.find(x => x.kanal === 'Etsy')).toMatchObject({ variante: 'Traumfänger / boho, Hundekrone', farbe: 'Weiß, Dunkelblau', groesse: ', Groß', personalisierung: 'Red | Blue' });
+    expect(liste.find(x => x.kanal === 'Markt').variante).toBe('Dreamcatcher / boho, Dog Crown');
+    expect(u.blatt('Bestellungen')[1][3]).toBe('Dreamcatcher / boho, Dog Crown');
+  });
+
+  test('Wortliste lässt deutsche Texte in Ruhe: alle Namen aus dem Katalog und die Etsy-Titel', async () => {
+    const u = umgebung([], S);
+    const k = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'katalog.json'), 'utf8'));
+    const texte = k.produkte.flatMap(p => [p.name, ...(p.merkmale.farbe || []).map(f => f.wert), ...(p.merkmale.groesse || []).map(g => g.wert)])
+      .concat(LISTE.map(l => l.title), 'Blackout', 'Grünred');
+    texte.forEach(t => expect(u.ctx.etsyDeutsch(t)).toBe(t));
   });
 
   // ---- zweiter Etsy-Shop (1.11) ----

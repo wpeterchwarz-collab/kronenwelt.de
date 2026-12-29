@@ -24,12 +24,12 @@ function renderPreise() {
       `).join('')}
     </div>`;
 
-  // Zahlenkronen gibt es nur mit 3, 6 oder 9 Pets: Grundpreis (3 Pets) eingeben, 6 und 9 Pets werden mitgerechnet
+  // Zahlenkronen gibt es nur mit 3, 6 oder 9 Pads: Grundpreis (3 Pads) eingeben, 6 und 9 Pads werden mitgerechnet
   const karteZahl = v => `
     <div class="price-variant zahl">
       <h3>${v}</h3>
       <div class="zahl-tab">
-        <div class="kopf">Größe</div><div class="kopf">3 Pets</div><div class="kopf">6 Pets</div><div class="kopf">9 Pets</div>
+        <div class="kopf">Größe</div><div class="kopf">3 Pads</div><div class="kopf">6 Pads</div><div class="kopf">9 Pads</div>
         ${groessenFuer(v).map(g => `
           <label for="${id(v, g)}">${g}</label>
           ${preisFeld(id(v, g), (currentPrices[v] && currentPrices[v][g]) || 0, 'oninput="zahlPreiseAktualisieren()"')}
@@ -43,9 +43,9 @@ function renderPreise() {
     <div class="zahl-block">
       <div class="zahl-kopf">
         <h3>Zahlenkronen</h3>
-        <p>Zahlenkronen gibt es nur mit 3, 6 oder 9 Pets. Du gibst den Preis mit 3 Pets ein, die Preise für 6 und 9 Pets ergeben sich aus dem Aufpreis. Der Aufpreis gilt für alle Zahlenkronen.</p>
+        <p>Zahlenkronen gibt es nur mit 3, 6 oder 9 Pads. Du gibst den Preis mit 3 Pads ein, die Preise für 6 und 9 Pads ergeben sich aus dem Aufpreis. Der Aufpreis gilt für alle Zahlenkronen.</p>
         <div class="aufpreis-zeile">
-          ${AUFPREIS_OPTS.map(o => `<label>Aufpreis ${o} <span class="plus">+</span>${preisFeld(id(AUFPREIS_KEY, o), auf[o] ?? 0, 'oninput="zahlPreiseAktualisieren()"')}</label>`).join('')}
+          ${AUFPREIS_OPTS.map(o => `<label>Aufpreis ${o.replace('Pets', 'Pads')} <span class="plus">+</span>${preisFeld(id(AUFPREIS_KEY, o), auf[o] ?? 0, 'oninput="zahlPreiseAktualisieren()"')}</label>`).join('')}
         </div>
       </div>
       <div class="price-grid">${zahl.map(karteZahl).join('')}</div>

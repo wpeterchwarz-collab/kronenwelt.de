@@ -19,6 +19,7 @@
       Zeilen bleiben im Blatt stehen, zählen aber nicht mehr mit (alles wurde vorher neu gezählt).
       Ab 1.18: Der Shop fragt mit der Aktion „verfuegbar“ (ohne Schlüssel) nach, welche Kronen da sind. Ist eine Krone
       nicht auf Lager, zeigt er „Ausverkauft – auf Anfrage“ statt „In den Warenkorb“.
+      Ab 1.19: In Mails an Kunden heißt es „6 Pads“ statt „6 Pets“ (groesseText). In der Tabelle bleibt „+ 6 Pets“ stehen.
 
    4) Zahlung prüfen: Jede Shop-Bestellung bringt die PayPal-Nummer mit. Die Schnittstelle fragt bei
       PayPal nach, ob genau diese Zahlung abgeschlossen ist, und rechnet den Preis selbst aus katalog.json
@@ -45,6 +46,9 @@
       Ab 1.11: zweiter Etsy-Shop (z. B. Sternenstaubhandmade) mit eigener Etsy-App im zweiten Etsy-Konto:
       Skript-Eigenschaften ETSY2_KEYSTRING und ETSY2_SECRET; verbunden wird ebenfalls in der Admin-Seite.
       Die Spalte „Shop“ zeigt, aus welchem Shop eine Etsy-Bestellung kommt.
+      Ab 1.19: Etsy-Bestellungen erscheinen immer auf Deutsch, auch wenn Etsy sie auf Englisch liefert („Dreamcatcher“,
+      „Large“, „Black“). Der deutsche Titel kommt von Etsy, sonst hilft die Wortliste ETSY_WOERTER. Ältere Zeilen in der
+      Tabelle bleiben unverändert und werden beim Lesen übersetzt. Neues englisches Wort = ein Eintrag in ETSY_WOERTER.
 
    8) Rechnungen (ab 1.11, ersetzt Papierkram): Blatt „Rechnungen“, je Rechnung eine Zeile, Nummern ab R-01272.
       Festgeschriebene Rechnungen werden nie geändert; korrigiert wird mit Stornorechnung (<Nr>-S) und neuer Rechnung.
@@ -75,7 +79,7 @@
    ============================================================ */
 
 const SHEET_NAME = 'Bestellungen';
-const SCHNITTSTELLE_VERSION = '1.18';
+const SCHNITTSTELLE_VERSION = '1.19';
 const SPALTEN = [
   'Datum', 'Uhrzeit', 'Bestellnr.',
   'Variante', 'Farbe', 'Grösse', 'Personalisierung',
@@ -289,10 +293,12 @@ function bestellungAusZeile(kopf, a, w, zeile) {
   const pi = kopf.indexOf('Preis (€)');
   const preis = pi >= 0 && typeof w[pi] === 'number' ? w[pi]
     : parseFloat(feld('Preis (€)').replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.')) || 0;
+  // Etsy-Bestellungen von vor 1.19 stehen teils auf Englisch in der Tabelle: beim Lesen übersetzen, die Zeile bleibt, wie sie ist
+  const artikelText = function (name) { return feld('Kanal') === 'Etsy' ? etsyDeutsch(feld(name)) : feld(name); };
   return {
     zeile: zeile,
     datum: feld('Datum'), uhrzeit: feld('Uhrzeit'), nr: nr,
-    variante: feld('Variante'), farbe: feld('Farbe'), groesse: feld('Grösse'), personalisierung: feld('Personalisierung'),
+    variante: artikelText('Variante'), farbe: artikelText('Farbe'), groesse: artikelText('Grösse'), personalisierung: feld('Personalisierung'),
     preis: Math.round(preis * 100) / 100, zahlung: feld('Zahlung'),
     kunde: feld('Kundenname'), email: feld('E-Mail'), adresse: feld('Lieferadresse'),
     status: feld('Status') || 'Neu', kanal: feld('Kanal') || 'Webshop',
@@ -937,6 +943,9 @@ const M = { tinte: '#263234', grau: '#5f6d6e', hell: '#8a9596', linie: '#e6e2dc'
 
 function vornameVon(b) { return (String(b.kunde || '').trim().split(/\s+/)[0]) || ''; }
 
+// Größe für die Anzeige: „Gross + 6 Pets“ (so in der Tabelle, Grundlage der Preisprüfung) → „Gross + 6 Pads“
+function groesseText(g) { return String(g || '').replace(/(\+ \d+) Pets?\b/g, '$1 Pads'); }
+
 // Eine Krone je Zeile: { name, details, pers, preis }
 function positionenListe(b) {
   const t = function (x, sep) { return String(x || '').split(sep).map(function (y) { return y.trim(); }); };
@@ -944,10 +953,10 @@ function positionenListe(b) {
   const gleich = v.length === f.length && v.length === g.length;
   let preise = null;
   try { preise = einzelpreise(b); } catch (e) { preise = null; }       // ohne Katalog: Liste ohne Einzelpreise
-  if (!gleich) return [{ name: b.variante, details: [b.farbe, b.groesse].filter(Boolean).join(' · '), pers: b.personalisierung, preis: null }];
+  if (!gleich) return [{ name: b.variante, details: [b.farbe, groesseText(b.groesse)].filter(Boolean).join(' · '), pers: b.personalisierung, preis: null }];
   return v.map(function (x, i) {
     const pers = p.length === v.length ? p[i] : (i === 0 ? b.personalisierung : '');
-    return { name: x, details: [f[i], g[i]].filter(Boolean).join(' · '), pers: pers && pers !== 'ohne Namen' ? pers : '',
+    return { name: x, details: [f[i], groesseText(g[i])].filter(Boolean).join(' · '), pers: pers && pers !== 'ohne Namen' ? pers : '',
       preis: preise && preise.length === v.length ? preise[i] : null };
   });
 }
@@ -1076,7 +1085,7 @@ function sendeStornomail(b, nachricht) {
     '<div style="height:8px;"></div>' + mailPositionen(pos, false);
   const text = nachricht + '\n\n' + [
     'Stornierte Bestellung: ' + b.nr + ' vom ' + b.datum + ' (' + euroText(b.preis) + ')',
-    positionenText(b).map(function (p) { return '- ' + p; }).join('\n'), '', '--',
+    positionenText(b).map(function (p) { return '- ' + groesseText(p); }).join('\n'), '', '--',
     'Sternenstaubhandmade · Inhaberin Sara Schwarz · Vogesenweg 8 · 75045 Walzbachtal · ' + SHOP_EMAIL
   ].join('\n');
   const html = mailLayout({ titel: betreff, vorschau: 'Bestellung ' + b.nr + ' wurde storniert.', inhalt: inhalt, fussRecht: false });
@@ -1104,7 +1113,7 @@ function sendeVersandmail(b) {
   const text = [
     'Hallo ' + (vorname || '') + ',', '',
     'deine Bestellung ' + b.nr + ' ist heute an DHL übergeben worden:',
-    positionenText(b).map(function (p) { return '- ' + p; }).join('\n'), '',
+    positionenText(b).map(function (p) { return '- ' + groesseText(p); }).join('\n'), '',
     b.sendungsnummer ? 'DHL-Sendungsnummer: ' + b.sendungsnummer + '\nSendung verfolgen: ' + link : 'Das Paket ist ohne Sendungsnummer unterwegs.', '',
     'Lieferadresse:', adresseZeilen(b).join('\n'), '',
     'Viel Freude mit der Krone! Wir freuen uns über ein Foto von deinem Hund (Instagram: @' + INSTAGRAM + ').',
@@ -1662,11 +1671,71 @@ function etsyAbrufen(pfad, k) {
 
 function etsyGeld(g) { return g && Number(g.divisor) ? Number(g.amount) / Number(g.divisor) : 0; }
 
+// Etsy liefert Titel und Varianten je nach Käufer auf Englisch. Wortliste Englisch → Deutsch; Nebenwirkungen vermeiden:
+// nur Wörter eintragen, die es im Deutschen nicht gibt (nicht „Pink“, „Party“, „Hat“). Deutsche Wörter mit kleinem
+// Anfangsbuchstaben richten sich nach dem Original („Black“ → „Schwarz“, „black“ → „schwarz“). Keine Kommas eintragen.
+const ETSY_WOERTER = {
+  // Artikel
+  'dreamcatcher': 'Traumfänger', 'dream catcher': 'Traumfänger', 'dreamcatchers': 'Traumfänger', 'dream catchers': 'Traumfänger',
+  'handmade dreamcatcher': 'handgemachter Traumfänger', 'handmade dream catcher': 'handgemachter Traumfänger',
+  'small dreamcatcher': 'kleiner Traumfänger', 'small dream catcher': 'kleiner Traumfänger',
+  'large dreamcatcher': 'großer Traumfänger', 'large dream catcher': 'großer Traumfänger',
+  'big dreamcatcher': 'großer Traumfänger', 'big dream catcher': 'großer Traumfänger',
+  'personalized dreamcatcher': 'personalisierter Traumfänger', 'personalized dream catcher': 'personalisierter Traumfänger',
+  'crown': 'Krone', 'crowns': 'Kronen', 'dog crown': 'Hundekrone', 'dog crowns': 'Hundekronen',
+  'birthday crown': 'Geburtstagskrone', 'dog birthday crown': 'Geburtstagskrone für Hunde', 'number crown': 'Zahlenkrone',
+  'santa hat': 'Nikolausmütze', 'christmas hat': 'Weihnachtsmütze', 'dog hat': 'Hundemütze',
+  // Größen
+  'large': 'groß', 'big': 'groß', 'small': 'klein', 'medium': 'mittel', 'size': 'Größe',
+  // Farben und Muster
+  'black': 'schwarz', 'white': 'weiß', 'red': 'rot', 'blue': 'blau', 'dark blue': 'dunkelblau', 'navy blue': 'dunkelblau',
+  'light blue': 'hellblau', 'green': 'grün', 'dark green': 'dunkelgrün', 'light green': 'hellgrün', 'yellow': 'gelb',
+  'grey': 'grau', 'gray': 'grau', 'light grey': 'hellgrau', 'light gray': 'hellgrau', 'dark grey': 'dunkelgrau', 'dark gray': 'dunkelgrau',
+  'brown': 'braun', 'purple': 'lila', 'silver': 'silber', 'golden': 'gold', 'turquoise': 'türkis', 'glitter': 'Glitzer', 'confetti': 'Konfetti',
+  'colorful': 'bunt', 'colourful': 'bunt', 'colorful dots': 'bunte Punkte', 'colourful dots': 'bunte Punkte', 'colored dots': 'bunte Punkte',
+  'coloured dots': 'bunte Punkte', 'white dots': 'weiße Punkte', 'with white dots': 'mit weißen Punkten', 'dots': 'Punkte', 'with dots': 'mit Punkten',
+  'large pattern': 'großes Muster', 'big pattern': 'großes Muster', 'leo pattern': 'Leo Muster', 'leopard pattern': 'Leo Muster', 'pattern': 'Muster',
+  'numbers': 'Zahlen', 'black numbers': 'Zahlen schwarz', 'gold numbers': 'Zahlen gold', 'golden numbers': 'Zahlen gold', 'white numbers': 'Zahlen weiß',
+  // Häufige Wörter in Titeln
+  'with': 'mit', 'for': 'für', 'and': 'und', 'handmade': 'handgemachte', 'handcrafted': 'handgemachte',
+  'personalized': 'personalisierte', 'personalised': 'personalisierte', 'custom': 'individuelle', 'individual': 'individuelle',
+  'birthday': 'Geburtstag', 'dog': 'Hund', 'dogs': 'Hunde', 'photo shoot': 'Fotoshooting', 'photoshoot': 'Fotoshooting',
+  'gift': 'Geschenk', 'gift for': 'Geschenk für', 'wedding': 'Hochzeit', 'christmas': 'Weihnachten', 'nursery': 'Kinderzimmer',
+  'wall decor': 'Wanddeko', 'wall decoration': 'Wanddeko', 'wall hanging': 'Wandbehang', 'home decor': 'Wohndeko',
+  'feathers': 'Federn', 'beads': 'Perlen', 'wooden beads': 'Holzperlen', 'moon': 'Mond', 'stars': 'Sterne', 'flowers': 'Blumen',
+  'interchangeable numbers': 'austauschbaren Zahlen', 'perfect for': 'perfekt für', 'of your choice': 'nach Wahl', 'naturally beautiful': 'natürlich schön'
+};
+// Längste Einträge zuerst („dog crown“ vor „dog“); nur ganze Wörter, auch neben Umlauten
+const ETSY_WOERTER_SUCHE = new RegExp('(^|[^A-Za-zÀ-ÿ])(' + Object.keys(ETSY_WOERTER)
+  .sort(function (a, b) { return b.length - a.length; }).join('|').replace(/ /g, '\\s+') + ')(?![A-Za-zÀ-ÿ])', 'gi');
+function etsyDeutsch(text) {
+  return String(text == null ? '' : text).replace(ETSY_WOERTER_SUCHE, function (alles, davor, wort) {
+    const d = ETSY_WOERTER[wort.toLowerCase().replace(/\s+/g, ' ')];
+    return davor + (/^[A-Z]/.test(wort) ? d.charAt(0).toUpperCase() + d.slice(1) : d);
+  });
+}
+
+// Deutscher Titel eines Etsy-Artikels, 6 Stunden gemerkt. Klappt das nicht (z. B. Artikel gelöscht), hilft die Wortliste:
+// eine Bestellung darf daran nie scheitern.
+function etsyTitelDeutsch(listing, titel, konto) {
+  if (!listing || !konto) return etsyDeutsch(titel);
+  let deutsch = '';
+  try {
+    const cache = CacheService.getScriptCache(), schluessel = 'etsy_titel_' + listing;
+    deutsch = cache.get(schluessel) || '';
+    if (!deutsch) {
+      deutsch = String(etsyAbrufen('/application/listings/' + encodeURIComponent(listing) + '?language=de', konto).title || '').trim();
+      if (deutsch) cache.put(schluessel, deutsch, 21600);
+    }
+  } catch (err) { Logger.log('Etsy-Titel ' + listing + ': ' + err.message); }
+  return etsyDeutsch(deutsch || titel);
+}
+
 // Eine Etsy-Bestellung („Receipt“) in die Felder der Tabelle übersetzen. Jede Krone ist eine Position.
 // Welcher Katalog-Artikel gemeint ist, steht (in dieser Reihenfolge)
 //   1. in der SKU bei Etsy, wenn dort unsere Artikelnummer eingetragen ist, oder
 //   2. im Blatt „Etsy-Artikel“ (zuordnung: Etsy-Nr. → Krone und Farbe).
-// Dann bucht auch das Lager ab. Sonst steht der Etsy-Text in der Bestellung.
+// Dann bucht auch das Lager ab. Sonst steht der Etsy-Text (auf Deutsch) in der Bestellung.
 function etsyPositionen(receipt, katalog, zuordnung) {
   const groessen = (((katalog || {}).merkmale || {}).groesse || {}).werte || [];
   const kurz = function (x, n) { return String(x == null ? '' : x).replace(/\s+/g, ' ').replace(/\s*[,|]\s*/g, ' / ').trim().slice(0, n); };
@@ -1676,9 +1745,11 @@ function etsyPositionen(receipt, katalog, zuordnung) {
     let pers = '', groesse = '', zusatz = '';
     const rest = [];
     vars.forEach(function (v) {
-      const name = String(v.formatted_name || ''), wert = String(v.formatted_value || '').trim();
+      const name = String(v.formatted_name || '');
+      let wert = String(v.formatted_value || '').trim();
       if (!wert) return;
-      if (/personali/i.test(name)) { pers = wert; return; }
+      if (/personali/i.test(name)) { pers = wert; return; }   // Wunschtext nie übersetzen
+      wert = etsyDeutsch(wert);                             // „Large“ → „Groß“, sonst fehlen Größe und Lagerbuchung
       let treffer = null, laenge = 0;                       // „Extra Mini“ vor „Mini“: der längste passende Name gewinnt
       groessen.forEach(function (x) {
         [x.wert, x.name].forEach(function (n) {
@@ -1692,18 +1763,19 @@ function etsyPositionen(receipt, katalog, zuordnung) {
     const sku = skuOk(String(t.sku || '').trim()) ? String(t.sku).trim() : '';
     const k = sku ? etsyArtikel(sku, katalog) : null;
     const z = !k && zuordnung ? zuordnung[String(t.listing_id || '')] : null;
-    let p;
+    let p, titel = '';
     if (k) {
       p = { variante: k.variante, farbe: k.farbe || kurz(rest.join(' / '), 60), groesse: k.groesse, sku: k.lagerSku };
     } else if (z && z.krone) {
       const a = etsyAusBlatt(z, rest, groesse, katalog);
       p = { variante: kurz(a.variante, 60), farbe: kurz(a.farbe || rest.join(' / '), 60), groesse: mitZusatz(groesse), sku: a.sku };
     } else {
-      p = { variante: kurz(t.title, 60), farbe: kurz(rest.join(' / '), 60), groesse: mitZusatz(groesse), sku: '' };
+      titel = etsyTitelDeutsch(String(t.listing_id || ''), String(t.title || ''), receipt._konto);
+      p = { variante: kurz(titel, 60), farbe: kurz(rest.join(' / '), 60), groesse: mitZusatz(groesse), sku: '' };
     }
     p.pers = kurz(pers, 40);
     p.listing = String(t.listing_id || '');
-    p.titel = String(t.title || '');
+    p.titel = titel || etsyDeutsch(t.title);
     p.preis = etsyGeld(t.price);
     const menge = Math.max(1, Math.min(20, parseInt(t.quantity, 10) || 1));
     for (let i = 0; i < menge; i++) liste.push(p);
@@ -1770,13 +1842,16 @@ function etsyAusBlatt(z, etsyWerte, groesse, katalog) {
   const k = katalog || {};
   let farbe = String(z.farbe || '').trim();
   if (farbe.indexOf('=') >= 0) {                              // „Etsy-Wert = Farbe im Katalog; …“
-    let gefunden = '';
+    let gefunden = '', rosa = '';
     farbe.split(';').forEach(function (teil) {
       const i = teil.indexOf('=');
       if (i < 0) return;
       const links = etsyGleich(teil.slice(0, i));
       if (!gefunden && (etsyWerte || []).some(function (w) { return etsyGleich(w) === links; })) gefunden = teil.slice(i + 1).trim();
+      // Englisch „Pink“ ist bei Etsy auch die Übersetzung von „Rosa“; gilt nur, wenn die Zeile kein eigenes „Pink“ kennt
+      if (!rosa && links === 'rosa' && (etsyWerte || []).some(function (w) { return etsyGleich(w) === 'pink'; })) rosa = teil.slice(i + 1).trim();
     });
+    if (!gefunden) gefunden = rosa;
     farbe = gefunden;
   }
   const p = (k.produkte || []).filter(function (x) { return etsyGleich(x.name) === etsyGleich(z.krone); })[0];
@@ -1885,6 +1960,7 @@ function etsyAbruf() {
         if (!id || vorhanden[id] || /cancel/i.test(String(rc.status || ''))) return;
         vorhanden[id] = true;
         rc._shop = shopName;
+        rc._konto = k;
         neu.push(rc);
       });
       offset += liste.length;

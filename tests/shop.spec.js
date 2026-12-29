@@ -164,7 +164,7 @@ test.describe('Zahlenkronen', () => {
     await page.click('.mode-tab[data-mode="zahl"]');
     const erwartet = {
       'Zahlenkrone Klassik':  ['Hauptfarbe wählen', ['Rosa', 'Mint', 'Weiss/bunte Punkte']],
-      'Zahlenkrone Leo':      ['Farbe der Zahlenpets wählen', ['Gold / Zahlen schwarz', 'Schwarz / Zahlen gold']],
+      'Zahlenkrone Leo':      ['Farbe der Zahlenpads wählen', ['Gold / Zahlen schwarz', 'Schwarz / Zahlen gold']],
       'Zahlenkrone Glitzer':  ['Schriftfarbe wählen', ['Zahlen schwarz', 'Zahlen weiss']],
       'Zahlenkrone Konfetti': ['Farbe der Zahlenpads wählen', ['Zahlenpads Mint', 'Zahlenpads Rosa']],
     };
@@ -200,7 +200,7 @@ test.describe('Zahlenkronen', () => {
     await page.click('.btn-add-cart');
     await expect(page.locator('.cart-item')).toHaveCount(1);
     await expect(page.locator('.cart-item-personalisierung')).toHaveText('Zahlen 1, 25, 7');
-    await expect(page.locator('.cart-item-meta').first()).toContainText('+ 3 Pets');
+    await expect(page.locator('.cart-item-meta').first()).toContainText('+ 3 Pads');
   });
 
   test('gewählte Zahlen haben die Padfarbe der gewählten Option', async ({ page }) => {
