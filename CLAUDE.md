@@ -82,4 +82,9 @@ Diese Stellen nie von Hand bearbeiten, sondern Generator/Vorlage ändern und neu
 - `admin.spec.js` testet die Admin-Seite im Browser gegen diese Attrappe; `seiten.spec.js` prüft, dass die
   erzeugten Dateien zu `katalog.json`/`seiten.json` passen (nach Katalogänderungen `node scripts/seiten.js`
   ausführen, sonst schlägt er fehl).
+- „Shop ⇔ Lager“ (`admin.spec.js`): Jede Farbe braucht eine eigene Lagerzeile. Teilen sich Farben eine (`lager` in
+  `katalog.json`), muss die Krone in `GLEICHE_KRONE` stehen – vorher bei Sara nachfragen, ob es wirklich dieselbe ist.
+- Alle Tests laufen gleichzeitig (`fullyParallel`): Kein Test darf sich auf einen anderen verlassen.
+- `scripts/live-pruefen.js` prüft täglich (`.github/workflows/live.yml`) die echte Seite, die Schnittstelle und das Lager:
+  liest nur, bestellt nichts. Fehler landen als Issue auf GitHub. Bei Änderungen an Warenkorb oder Kasse mitziehen.
 - Preise und Fotos in Tests immer aus `katalog.json` ableiten (`helpers.js`: `preise`, `fotos`), nicht fest eintragen.
