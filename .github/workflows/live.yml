@@ -1,0 +1,68 @@
+name: Echte Seite prüfen
+
+# Prüft jeden Morgen kronenwelt.de, die Schnittstelle und das Lager (scripts/live-pruefen.js). Liest nur.
+# Fällt etwas auf, entsteht ein Issue auf GitHub, darüber kommt eine Mail. Ist alles wieder gut, wird es geschlossen.
+on:
+  schedule:
+    - cron: '17 4 * * *'          # 5:17 Uhr im Winter, 6:17 Uhr im Sommer
+  workflow_dispatch:
+  push:                           # Probelauf, wenn sich die Prüfung selbst ändert: zeigt nur das Ergebnis
+    paths:
+      - .github/workflows/live.yml
+      - scripts/live-pruefen.js
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: live-${{ github.ref }}
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Seite, Schnittstelle und Lager prüfen
+        id: pruefung
+        run: |
+          code=0
+          node scripts/live-pruefen.js bericht.md || code=$?
+          if [ "$code" -gt 1 ]; then exit "$code"; fi       # die Prüfung selbst ist kaputt
+          cat bericht.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Issue anlegen, ergänzen oder schließen
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ steps.pruefung.outputs.code }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BESITZER: ${{ github.repository_owner }}
+        run: |
+          titel='Täglicher Test: auf kronenwelt.de stimmt etwas nicht'
+          nr=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -r --arg t "$titel" '[.[] | select(.title == $t)][0].number // empty')
+          if [ "$CODE" = 0 ]; then
+            if [ -n "$nr" ]; then gh issue close "$nr" --comment "Alles wieder in Ordnung. $LAUF"; fi
+            exit 0
+          fi
+          printf '\n[Zum Testlauf](%s)\n' "$LAUF" >> bericht.md
+          if [ -z "$nr" ]; then
+            gh issue create --title "$titel" --body-file bericht.md --assignee "$BESITZER"
+            exit 0
+          fi
+          # Schon gemeldet: nur schreiben, wenn sich die Fehler geändert haben (nicht jeden Tag dieselbe Mail)
+          fehler() { sed '/^Zur Info/,$d; /^\[Zum Testlauf\]/d' | tr -d '\r' | grep '^- ' | sort; }
+          alt=$(gh api "repos/$GH_REPO/issues/$nr" --jq .body | fehler || true)
+          neu=$(fehler < bericht.md || true)
+          if [ "$alt" != "$neu" ]; then
+            gh issue edit "$nr" --body-file bericht.md
+            gh issue comment "$nr" --body-file bericht.md
+          fi

@@ -2,7 +2,7 @@
 // in Desktop- und Handy-Größe. Externe Dienste (PayPal, Cloudinary, EmailJS, Google) werden blockiert.
 const { defineConfig, devices } = require('@playwright/test');
 
-const OHNE_BROWSER = /schnittstelle\.spec\.js$/;
+const OHNE_BROWSER = /(schnittstelle|live-pruefen)\.spec\.js$/;
 
 module.exports = defineConfig({
   testDir: 'tests',
