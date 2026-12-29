@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { katalog, fotos } = require('./helpers');
+const { katalog, fotos, openShop } = require('./helpers');
 const { umgebung, paypalZahlung } = require('./schnittstelle-attrappe');
 
 const ROOT  = path.join(__dirname, '..');
@@ -22,9 +22,10 @@ const BESTELLUNGEN = [
 
 // api: true → Admin-Schlüssel ist eingetragen, die Schnittstelle (echter Apps-Script-Code) antwortet
 // lager: Zeilen für das Blatt „Lagerbewegungen“ (ohne Kopf), z. B. [['01.11.2026', '', 'KR-…', '', 'Werkstatt', 2, 'Genäht', '', '']]
+const verschluesselt = {};          // Admin-Schlüssel → verschlüsselt (je Test-Prozess)
 async function openAdmin(page, gespeichert = [], { seite = '#produkte/preise', fehlendeFotos = [], api = false, apiSchluessel = 'GEHEIM123', lager = null, paypal = null, serienliste = null, github = false, cloudinary = false, etsy = null, drive = null } = {}) {
   // github/cloudinary: true → Zugänge liegen im Apps Script (ab 1.8); direkte GitHub-Aufrufe landen dann in t.direkt
-  await page.addInitScript(() => { localStorage.setItem('mkw_admin_pw', 'test'); localStorage.setItem('mkw_github_token', 'test'); });
+  await page.addInitScript(() => { if (!location.protocol.startsWith('http')) return; localStorage.setItem('mkw_admin_pw', 'test'); localStorage.setItem('mkw_github_token', 'test'); });
   const blaetter = lager ? { Lagerbewegungen: [['Datum', 'Uhrzeit', 'Artikelnr.', 'Artikel', 'Kiste', 'Menge', 'Grund', 'Bestellnr.', 'Notiz'], ...lager] } : {};
   const ghDateien = github ? Object.fromEntries(['katalog.json', 'galerie.json', 'medien.json'].filter(d => fs.existsSync(path.join(ROOT, d)))
     .map(d => [d, fs.readFileSync(path.join(ROOT, d), 'utf8')])) : null;
@@ -58,14 +59,18 @@ async function openAdmin(page, gespeichert = [], { seite = '#produkte/preise', f
     route.fulfill({ json: { sha: 'x', content: fs.readFileSync(pfad).toString('base64') } });
   });
   if (api) {
-    // Schlüssel so speichern, wie die Admin-Seite es tut (verschlüsselt mit dem Admin-Passwort)
-    await page.goto('/admin.html#einstellungen');
-    await expect(page.locator('#adminScreen')).toBeVisible();
-    const enc = await page.evaluate(k => encryptToken(k, 'test'), apiSchluessel);
-    await page.addInitScript(e => localStorage.setItem('mkw_api_schluessel_enc', e), enc);
+    // Schlüssel so speichern, wie die Admin-Seite es tut (verschlüsselt mit dem Admin-Passwort). Einmal verschlüsseln
+    // reicht für alle Tests: Das spart je Test zwei Seitenaufrufe.
+    if (!verschluesselt[apiSchluessel]) {
+      await page.goto('/admin.html#einstellungen');
+      await expect(page.locator('#adminScreen')).toBeVisible();
+      verschluesselt[apiSchluessel] = await page.evaluate(k => encryptToken(k, 'test'), apiSchluessel);
+    }
+    // Ist die Seite schon offen, würde nur der #-Teil wechseln und nichts neu geladen
+    if (page.url() !== 'about:blank') await page.goto('about:blank');
+    await page.addInitScript(e => { if (location.protocol.startsWith('http')) localStorage.setItem('mkw_api_schluessel_enc', e); }, verschluesselt[apiSchluessel]);
   }
   await page.goto('/admin.html' + seite);
-  if (api) await page.reload();
   await expect(page.locator('#adminScreen')).toBeVisible();
   await expect(page.locator('#statusText')).toHaveText(/Daten geladen/);
   return tabelle;
@@ -1113,6 +1118,73 @@ test.describe('Admin: Lager – Zahlenkronen ohne Pads', () => {
 });
 
 /* ---------------- MK-Seriennummern ---------------- */
+test('Rechnung ansehen: Esc schließt auch, wenn der Fokus in der Rechnung liegt (nach dem Drucken)', async ({ page }) => {
+  await openAdmin(page, [], { seite: '#rechnungen', api: true });
+  await page.evaluate(() => { druckAnsicht('<!doctype html><p>Rechnung</p>', false); });
+  await page.frameLocator('#druckAnsicht iframe').getByText('Rechnung').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#druckAnsicht')).toHaveCount(0);
+});
+
+/* ---- Shop ⇔ Lager: Was man kaufen kann, muss man auch zählen können ---- */
+test.describe('Shop ⇔ Lager', () => {
+  // Nur bei diesen Kronen dürfen sich mehrere Farben eine Lagerzeile teilen, weil es dieselbe Krone mit anderen
+  // Zahlenpads ist (Entscheidung vom Dezember 2026). Unterscheidet sich die Krone selbst (Stoff, Bommel), braucht jede
+  // Farbe ihre eigene Zeile, sonst weiß niemand, welche noch da ist.
+  const GLEICHE_KRONE = ['Zahlenkrone Leo', 'Zahlenkrone Glitzer'];
+
+  test('jede Farbe hat ihre eigene Lagerzeile, außer die Krone ist wirklich dieselbe', () => {
+    for (const p of katalog.produkte) {
+      const zeilen = {}, namen = {};
+      for (const f of p.merkmale.farbe) {
+        const kz = (f.lager && f.lager.kuerzel) || f.kuerzel, name = (f.lager && f.lager.name) || f.wert;
+        (zeilen[kz] = zeilen[kz] || []).push(f.wert);
+        (namen[name] = namen[name] || new Set()).add(kz);
+      }
+      if (!GLEICHE_KRONE.includes(p.name)) {
+        expect(Object.values(zeilen).filter(z => z.length > 1), p.name + ': diese Farben liegen zusammen in einer Lagerzeile. Ist es wirklich dieselbe Krone?').toEqual([]);
+      }
+      // Gleicher Name bei verschiedenen Nummern: Der Admin zeigt nur eine der Zeilen, die andere wäre unsichtbar
+      for (const [name, kz] of Object.entries(namen)) expect([...kz], `${p.name}: Lagername „${name}“ steht für mehrere Artikelnummern`).toHaveLength(1);
+    }
+  });
+
+  test('alles, was der Shop anbietet, lässt sich im Admin zählen – und im Lager steht nichts, was es nicht gibt', async ({ page }) => {
+    // Shop durchklicken wie ein Kunde: jede Krone, jede Farbe, jede sichtbare Größe
+    await openShop(page);
+    const imShop = await page.evaluate(() => {
+      const nr = new Set();
+      for (const v of document.querySelectorAll('.chip[data-v]')) {
+        v.click();
+        for (const c of [...document.querySelectorAll('#colorChips [data-c]')]) {
+          c.click();
+          for (const g of document.querySelectorAll('.szcard[data-s]:not([hidden])')) {
+            g.click();
+            nr.add(artikelnummer(state.variant, state.color, state.size, true) || `ohne Nummer: ${state.variant}, ${state.color}, ${state.size}`);
+          }
+        }
+      }
+      return [...nr].sort();
+    });
+    expect(imShop.length).toBeGreaterThan(100);
+    await openAdmin(page, [], { seite: '#lager', api: true });
+    await page.click('#lagerKisten [data-kiste="Markt & Webshop"]');
+    await page.click('.lg-modus [data-modus="zaehlen"]');
+    await expect(page.locator('#lagerListe input[data-sku]').first()).toBeAttached();
+    const imAdmin = await page.$$eval('#lagerListe input[data-sku]', e => e.map(x => x.dataset.sku).sort());
+    expect(imAdmin).toEqual(imShop);
+  });
+
+  test('Etsy-Bestellungen buchen dieselbe Lagernummer ab wie der Shop', () => {
+    const { ctx } = umgebung([]);
+    for (const p of katalog.produkte) for (const f of p.merkmale.farbe) for (const g of p.merkmale.groesse) {
+      const gk = katalog.merkmale.groesse.werte.find(x => x.wert === g.wert).kuerzel;
+      const nr = kz => ['KR', p.kuerzel, kz, gk].join('-');
+      expect((ctx.etsyArtikel(nr(f.kuerzel), katalog) || {}).lagerSku, `${p.name}, ${f.wert}, ${g.wert}`).toBe(nr((f.lager && f.lager.kuerzel) || f.kuerzel));
+    }
+  });
+});
+
 test.describe('Admin: MK-Seriennummern', () => {
   const HERST = 'Mila’s Kronenwelt, Vogesenweg 8, 75045 Walzbachtal, Deutschland';
   const liste = () => [['(SN) Seriennnummer', 'Verkaufsplattform', 'Produktbezeichnung / Typ', 'Herstellungsdatum', 'Herstellername & Kontakt', 'Verweis auf Sicherheits-/Risikoakte'],
